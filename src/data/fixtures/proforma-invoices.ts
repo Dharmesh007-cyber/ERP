@@ -1,0 +1,113 @@
+import type { PIActivity, ProformaInvoice } from "../../types/domain";
+
+export const seedProformaInvoices: ProformaInvoice[] = [
+  {
+    id: "pi-001",
+    piNo: "PI-2026-021",
+    quoteId: "quote-001",
+    customerId: "cust-001",
+    currency: "USD",
+    lineItems: [
+      {
+        id: "pi-li-001",
+        productId: "prd-001",
+        productName: "Industrial Solvent A100",
+        description: "Purity 99.2%, low residue grade",
+        quantity: 100,
+        uom: "MT",
+        unitPrice: 920,
+        amount: 92000,
+      },
+      {
+        id: "pi-li-002",
+        productId: "prd-002",
+        productName: "Preservative Blend P250",
+        description: "Shelf-life stabilizer, export blend",
+        quantity: 3000,
+        uom: "KG",
+        unitPrice: 148,
+        amount: 444000,
+      },
+    ],
+    charges: {
+      freight: 12000,
+      insurance: 4500,
+      taxes: 91656,
+      other: 0,
+    },
+    packingInstructions: "Palletized export packaging with moisture barriers.",
+    specialInstructions: "Share signed copy with buyer within 24 hours.",
+    status: "Sent",
+    acceptanceState: "Pending",
+    emailLog: [
+      {
+        id: "pi-email-001",
+        timestamp: "2026-03-12 09:05",
+        recipient: "dev.mehta@meridian.example",
+        subject: "Proforma Invoice PI-2026-021",
+        status: "Sent",
+      },
+    ],
+    createdBy: "usr-sales-01",
+    updatedAt: "2026-03-12 09:05",
+  },
+  {
+    id: "pi-002",
+    piNo: "PI-2026-022",
+    quoteId: "quote-002",
+    customerId: "cust-002",
+    currency: "INR",
+    lineItems: [
+      {
+        id: "pi-li-003",
+        productId: "prd-001",
+        productName: "Industrial Solvent A100",
+        description: "Purity 99.2%, low residue grade",
+        quantity: 60,
+        uom: "MT",
+        unitPrice: 950,
+        amount: 57000,
+      },
+    ],
+    charges: {
+      freight: 6000,
+      insurance: 2200,
+      taxes: 10260,
+      other: 1500,
+    },
+    packingInstructions: "Standard cargo-safe drums with seal tags.",
+    specialInstructions: "Await customer confirmation before dispatch.",
+    status: "Accepted",
+    acceptanceState: "Accepted",
+    emailLog: [],
+    createdBy: "usr-sales-01",
+    updatedAt: "2026-03-12 10:10",
+  },
+];
+
+export const seedPIActivities: PIActivity[] = [
+  {
+    id: "pi-act-001",
+    piId: "pi-001",
+    title: "PI sent to customer",
+    description: "Mock email dispatched with PI attachment.",
+    timestamp: "2026-03-12 09:05",
+    actorId: "usr-sales-01",
+  },
+  {
+    id: "pi-act-002",
+    piId: "pi-002",
+    title: "PI approved by finance",
+    description: "PI moved from Pending Approval to Approved.",
+    timestamp: "2026-03-12 10:10",
+    actorId: "usr-fin-01",
+  },
+  {
+    id: "pi-act-003",
+    piId: "pi-002",
+    title: "PI accepted by customer",
+    description: "Acceptance recorded and downstream order actions unlocked.",
+    timestamp: "2026-03-12 12:30",
+    actorId: "usr-sales-01",
+  },
+];

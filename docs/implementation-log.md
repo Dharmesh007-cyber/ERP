@@ -1,0 +1,475 @@
+# ERP UI Implementation Log
+
+Use this file as the running project memory after each Codex stage.
+
+## Stage status
+- [x] Stage 00 - Foundation, App Shell & Demo Infrastructure
+- [x] Stage 01 - CRM: Customers, Leads & Interactions
+- [x] Stage 02 - Product Catalog & Pricing Rules
+- [x] Stage 03 - Sales Quotations
+- [x] Stage 04 - Proforma Invoices
+- [x] Stage 05 - Payments Register & Reconciliation
+- [x] Stage 06 - Letter of Credit & Receipt Acknowledgements
+- [x] Stage 07 - Sales Orders & Approval Inbox
+- [x] Stage 08 - Fulfilment & Stock Allocation
+- [x] Stage 09 - Shipments
+- [x] Stage 10 - Post-Shipment Documents & Archive
+- [x] Stage 11 - Dashboards & Reports
+- [x] Stage 12 - Administration, Workflow Config & Demo Polish
+
+## Update template for each stage
+### Stage XX
+- Date:
+- What was implemented:
+- Shared components added/changed:
+- Mock data/schema changes:
+- Routes completed:
+- Known UI shortcuts:
+- Open issues / technical debt:
+- What the next stage should assume:
+
+## Stage updates
+### Stage 00
+- Date: 2026-03-12
+- What was implemented:
+  - Vite + React + TypeScript frontend scaffold in repo root.
+  - Tailwind CSS setup and shared visual baseline.
+  - Role-aware `AppShell` with sidebar groups, top bar, environment badge and role switcher.
+  - Command search modal with keyboard shortcut (`Ctrl+K`).
+  - Stateful demo store with local persistence (`currentRole`, `sidebarCollapsed`).
+  - Route skeleton created for every canonical route in `docs/route-map.md`.
+  - Functional `/dashboard` and `/approvals`; all other canonical routes mapped to placeholders.
+- Shared components added/changed:
+  - Added `PageHeader`, `KpiCard`, `FilterBar`, `StatusBadge`, `DataTable`, `EmptyState`, `ActivityTimeline`, `CommandSearch`.
+  - Added centralized role and route configuration modules.
+- Mock data/schema changes:
+  - Added seeded dashboard fixtures per role (`DashboardMetric[]`).
+  - Added seeded timeline fixture (`TimelineEvent[]`).
+  - Added seeded approval inbox fixture (`ApprovalTask[]`).
+- Routes completed:
+  - `/dashboard`, `/approvals` fully interactive for Stage 00.
+  - All canonical routes are registered and navigable (placeholder where module implementation is pending).
+- Known UI shortcuts:
+  - Sidebar uses first-letter labels in collapsed mode for density.
+  - Placeholder pages include route + params context to support staged build flow.
+- Open issues / technical debt:
+  - No known functional issues in Stage 00 foundation after dependency repair.
+- What the next stage should assume:
+  - Route names and role visibility contracts are stable and enforced.
+  - Stage 01 should replace CRM placeholders first (`/crm/customers*`, `/crm/leads*`) using existing shell/components.
+
+### Stage 01
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced CRM placeholders with full pages for:
+    - `/crm/customers`
+    - `/crm/customers/:customerId`
+    - `/crm/leads`
+    - `/crm/leads/:leadId`
+  - Added customer list with KPI strip, filters, table actions, and create-customer slide panel.
+  - Added customer detail with tabs (overview, commercial terms, compliance, commitments, interactions), right rail, edit profile flow, add-contact/log-interaction actions, and quote-entry action.
+  - Added lead registry with table/kanban toggle, owner/stage filters, follow-up side rail, stage movement, owner assignment, contact logging, and conversion actions.
+  - Added lead detail tabs (overview, timeline, notes, conversion), quick actions, and conversion deep-link to generated customer.
+  - Implemented lead conversion to customer with owner carry-over and interaction history copy.
+- Shared components added/changed:
+  - Added `SummaryPanel`, `RightRail`, and `SlidePanel`.
+  - Expanded `StatusBadge` vocabulary to include CRM statuses and stages.
+- Mock data/schema changes:
+  - Added `crm` fixtures (`users`, `customers`, `leads`, `interactions`).
+  - Added persisted CRM store (`erp-demo-crm-store`) with create/edit/update actions and conversion workflow.
+  - Added domain contracts for `User`, `Customer`, `Lead`, `Interaction`, and supporting status/stage types.
+- Routes completed:
+  - CRM routes are now interactive and no longer placeholders.
+- Known UI shortcuts:
+  - Row-level interaction capture currently uses prompt-based note entry for speed.
+  - Some non-CRM related record links in right rails route to placeholders until later stages.
+- Open issues / technical debt:
+  - No build/lint blockers.
+- What the next stage should assume:
+  - CRM entities and conversion behavior are available for downstream quote/pricing modules.
+  - Stage 02 can read customer/lead ownership and interaction history from persisted store.
+
+### Stage 02
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced product/pricing placeholders with fully interactive pages:
+    - `/products/catalog`
+    - `/products/pricing`
+  - Added product catalog table with KPI strip, filters, add/edit slide panel, activate/deactivate, and duplicate actions.
+  - Added pricing rules workspace with rule table, scope-type badges, create/edit rule panel, enable/disable action, and deterministic resolver preview widget.
+  - Connected pricing scope targets to CRM customers for customer-specific rule creation.
+- Shared components added/changed:
+  - Added `PricePreviewWidget` component.
+  - Reused `SlidePanel`, `DataTable`, `FilterBar`, and `StatusBadge` for consistency.
+- Mock data/schema changes:
+  - Added product + pricing seed fixtures.
+  - Added persisted store for product/pricing records (`erp-demo-product-pricing-store`).
+  - Added domain contracts for `Product`, `PriceRule`, and pricing scope types.
+- Routes completed:
+  - `/products/catalog` implemented.
+  - `/products/pricing` implemented.
+- Known UI shortcuts:
+  - Resolver uses deterministic priority (`customer` > `tier` > `currency`) with explicit reasoning text.
+- Open issues / technical debt:
+  - No build/lint blockers.
+- What the next stage should assume:
+  - Product catalog and active pricing rules are now stable inputs for quote builder line-item pricing in Stage 03.
+
+### Stage 03
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced quote placeholders with fully interactive pages:
+    - `/quotes`
+    - `/quotes/new`
+    - `/quotes/:quoteId`
+  - Added quote list with KPI strip, filters, version display, and row-level actions (duplicate, revise, reminder).
+  - Added quote builder with 4-section flow:
+    - Context
+    - Line Items
+    - Commercial Controls
+    - Review & Submit
+  - Implemented business unit behavior:
+    - `RM` locks currency to `USD`.
+    - `RB` defaults to `INR` and reveals FX controls for non-INR selections.
+  - Added quote detail tabs for overview, versions, approvals and activity with role-aware approve/reject actions.
+  - Added mock send-to-client modal, revise-version action and approved-quote CTA to create PI.
+- Shared components added/changed:
+  - Added `LineItemTable` and `ApprovalRail`.
+  - Expanded `StatusBadge` mapping for quote lifecycle, approval states, business units and currencies.
+- Mock data/schema changes:
+  - Added quote seed fixtures and quote activity fixtures.
+  - Added persisted quote store (`erp-demo-quote-store`) with local versioning and approval transitions.
+  - Added quote domain contracts (`Quote`, `QuoteLineItem`, `QuoteTotals`, `QuoteVersion`, `QuoteApprovalStep`, `QuoteActivity`).
+- Routes completed:
+  - `/quotes` implemented.
+  - `/quotes/new` implemented.
+  - `/quotes/:quoteId` implemented.
+- Known UI shortcuts:
+  - Quote reminder and PDF preview actions are simulated as in-app messages.
+  - Revision currently clones current version as a new draft version for demo speed.
+- Open issues / technical debt:
+  - No build/lint blockers.
+- What the next stage should assume:
+  - Quote lifecycle and version state are now available for PI creation in Stage 04.
+
+### Stage 04
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced PI placeholders with fully interactive pages:
+    - `/proforma-invoices`
+    - `/proforma-invoices/new`
+    - `/proforma-invoices/:piId`
+  - Added PI list with KPI cards, filters, lifecycle chips, sent-date visibility, resend and mark-accepted actions.
+  - Added PI builder with approved-quote source selection, line item carry-forward, editable charge cards, packing/special instructions, preview section and action set (save draft, submit, send).
+  - Added PI detail with header status tracker, tabs (Overview, Activity, Acceptance, Related Records), role-aware approve/reject/send/accept actions, and downstream action gating.
+  - Updated quote detail conversion CTA to prefill PI builder via query parameter.
+- Shared components added/changed:
+  - Implemented `MilestoneTracker` and reused it in PI list/detail lifecycle visualization.
+  - Reused `LineItemTable`, `SummaryPanel`, `RightRail`, `SlidePanel`, and `ActivityTimeline`.
+  - Expanded `StatusBadge` mapping for PI statuses and acceptance states.
+- Mock data/schema changes:
+  - Added PI seed fixtures and PI activity fixtures.
+  - Added persisted PI store (`erp-demo-proforma-invoice-store`) with local state transitions:
+    - Draft -> Pending Approval -> Approved -> Sent -> Accepted
+  - Added PI domain contracts (`ProformaInvoice`, `PICharges`, `PIEmailLogEntry`, `PIActivity`).
+- Routes completed:
+  - `/proforma-invoices` implemented.
+  - `/proforma-invoices/new` implemented.
+  - `/proforma-invoices/:piId` implemented.
+- Known UI shortcuts:
+  - PI preview and downstream record creation actions are mock navigation/messages.
+  - Approval is modeled as a finance-centric single-step gate for demo clarity.
+- Open issues / technical debt:
+  - No build/lint blockers.
+- What the next stage should assume:
+  - Accepted PI records are now available to drive payment workflows in Stage 05.
+
+### Stage 05
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced payment placeholders with fully interactive pages:
+    - `/payments`
+    - `/payments/:paymentId`
+  - Added payment register with KPI cards, status/instrument filters, exception banner and table actions for approval/acknowledgement requests.
+  - Added "Record Payment" flow with PI linking, instrument selection, amount/fx entry, outstanding checks and automatic partial-payment detection.
+  - Added payment detail tabs (Overview, Proofs, Reconciliation, Activity) with role-aware actions for proof upload, partial approval and reconciliation.
+  - Linked PI detail "Create Payment Record" action to prefilled payments route (`/payments?piId=...`).
+- Shared components added/changed:
+  - Reused `DataTable`, `FilterBar`, `KpiCard`, `SlidePanel`, `SummaryPanel`, `RightRail`, and `ActivityTimeline`.
+  - Expanded `StatusBadge` mapping for payment reconciliation states (`Posted`, `Partial`, `Reconciled`, `Exception`).
+- Mock data/schema changes:
+  - Added payment seed fixtures and payment activity fixtures.
+  - Added persisted payment store (`erp-demo-payment-store`) with create/update/proof/approval/reconciliation actions.
+  - Added payment domain contracts (`Payment`, `PaymentProofFile`, `PaymentActivity`, `PaymentInstrumentType`, `PaymentReconciliationStatus`).
+- Routes completed:
+  - `/payments` implemented.
+  - `/payments/:paymentId` implemented.
+- Known UI shortcuts:
+  - Proof upload is metadata-only (no binary storage).
+  - Acknowledgement generation is staged as activity logging; full acknowledgement module arrives in Stage 06.
+- Open issues / technical debt:
+  - No known build/lint blockers after Stage 05 integration.
+- What the next stage should assume:
+  - Payment records, partial approval flags and reconciliation statuses are available as finance inputs for LC and acknowledgement workflows in Stage 06.
+
+### Stage 06
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced LC and acknowledgement placeholders with fully interactive pages:
+    - `/lc`
+    - `/lc/:lcId`
+    - `/acknowledgements`
+    - `/acknowledgements/:ackId`
+  - Added LC register with KPI strip, expiring-case banner, filterable table, amendment action and LC pack generation action.
+  - Added LC detail tabs for Overview, Milestones, Documents, Amendments and Alerts with milestone updates, checklist readiness and reminder triggers.
+  - Added acknowledgement register with generate/approve/email actions, status + ledger filters and payment-linked generation panel.
+  - Added acknowledgement detail with receipt preview, approval rail, dispatch card, ledger sync card and activity timeline.
+  - Added payment cross-links into Stage 06 flows:
+    - Payment detail now links to `/lc?paymentId=...` and `/acknowledgements?paymentId=...`.
+    - Payment detail and payment register can generate acknowledgement records and open detail.
+- Shared components added/changed:
+  - Reused existing shared primitives with no new shared component:
+    - `KpiCard`, `FilterBar`, `DataTable`, `SlidePanel`, `SummaryPanel`, `RightRail`, `ActivityTimeline`, `MilestoneTracker`, `ApprovalRail`.
+  - Expanded `StatusBadge` vocabulary for LC and acknowledgement states/severities.
+- Mock data/schema changes:
+  - Added LC fixtures (`src/data/fixtures/lc.ts`) and persisted store (`erp-demo-lc-store`).
+  - Added acknowledgement fixtures (`src/data/fixtures/acknowledgements.ts`) and persisted store (`erp-demo-ack-store`).
+  - Added domain contracts:
+    - `LCCase`, `LCAmendment`, `LCChecklistItem`, `LCAlert`, `LCActivity`, `LCMilestone`
+    - `Acknowledgement`, `AcknowledgementActivity`, `AcknowledgementStatus`, `LedgerSyncStatus`
+- Routes completed:
+  - `/lc` implemented.
+  - `/lc/:lcId` implemented.
+  - `/acknowledgements` implemented.
+  - `/acknowledgements/:ackId` implemented.
+- Known UI shortcuts:
+  - LC document pack generation remains a simulated activity event.
+  - Acknowledgement download is a placeholder action without binary generation.
+  - Linked order/shipment references on LC detail route to Stage 07+ placeholders.
+- Open issues / technical debt:
+  - No known build/lint blockers after Stage 06 integration.
+- What the next stage should assume:
+  - LC milestones/checklists and acknowledgement approval/email/ledger states are available inputs for Sales Orders and Approval Inbox orchestration in Stage 07.
+
+### Stage 07
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced order placeholders with fully interactive pages:
+    - `/orders`
+    - `/orders/new`
+    - `/orders/:orderId`
+  - Added sales order register with KPI cards, filters, risk/compliance hold alerting and row-level actions for open/submit/release.
+  - Added order builder with PI/payment context selection, editable line items, risk/compliance controls and submit-for-review flow.
+  - Added order detail with tabs (Overview, Approvals, Risk & Compliance, Activity), approval matrix actions, blocker visibility and release-to-operations gating.
+  - Upgraded `/approvals` into an aggregated inbox across:
+    - quotations
+    - payments requiring approval
+    - proforma invoices pending approval
+    - acknowledgements pending finance approval
+    - documents placeholder tasks
+    - sales orders pending review/escalated
+  - Added module and urgency grouping to approval inbox with filterable table.
+  - Added order creation deep-links from PI and payment contexts (`/orders/new?piId=...&paymentId=...`).
+- Shared components added/changed:
+  - Reused existing shared primitives with no new shared component introduced:
+    - `KpiCard`, `FilterBar`, `DataTable`, `SummaryPanel`, `LineItemTable`, `ApprovalRail`, `ActivityTimeline`, `RightRail`.
+  - Expanded `StatusBadge` mapping for order and approval urgency/status values.
+- Mock data/schema changes:
+  - Added sales order fixtures (`src/data/fixtures/orders.ts`).
+  - Added persisted sales order store (`src/store/order-store.ts`, key: `erp-demo-sales-order-store`).
+  - Added domain contracts (`SalesOrder`, `SalesOrderStatus`, `SalesOrderComplianceStatus`, `SalesOrderActivity`).
+  - Added order utility helpers for subtotal/release blocker evaluation (`src/lib/order-utils.ts`).
+- Routes completed:
+  - `/orders` implemented.
+  - `/orders/new` implemented.
+  - `/orders/:orderId` implemented.
+  - `/approvals` upgraded with live multi-module aggregation.
+- Known UI shortcuts:
+  - Document tasks in approval inbox remain seeded placeholders until document module implementation.
+  - Order rejection uses prompt-based note capture for demo speed.
+- Open issues / technical debt:
+  - Build warns about bundle chunk size (>500kB) after Stage 07 expansion; functional behavior is unaffected.
+- What the next stage should assume:
+  - Sales order approval/release states are now available to feed fulfilment queue and stock allocation workflows in Stage 08.
+
+### Stage 08
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced fulfilment placeholders with fully interactive pages:
+    - `/fulfilment`
+    - `/fulfilment/:orderId`
+  - Added fulfilment queue with KPI strip, priority/status/search filters, shortage alerting and row-level actions for reserve/production/packing.
+  - Added fulfilment workspace with order summary, line allocation grid, reserve-by-line controls, dispatch ETA updates, activity timeline and execution right rail.
+  - Synced released sales orders into fulfilment tasks automatically for operations handoff.
+  - Added cross-link from sales order detail into the fulfilment workspace.
+- Shared components added/changed:
+  - Reused existing shared primitives with no new shared component introduced:
+    - `PageHeader`, `KpiCard`, `FilterBar`, `DataTable`, `StatusBadge`, `SummaryPanel`, `ActivityTimeline`, `RightRail`, `EmptyState`.
+  - Expanded `StatusBadge` mapping for fulfilment availability/line/priority values.
+- Mock data/schema changes:
+  - Added fulfilment fixtures (`src/data/fixtures/fulfilment.ts`) for seeded tasks and activities.
+  - Added persisted fulfilment store (`src/store/fulfilment-store.ts`, key: `erp-demo-fulfilment-store`).
+  - Added domain contracts for fulfilment lifecycle:
+    - `FulfilmentTask`, `FulfilmentLineAllocation`, `FulfilmentActivity`
+    - `FulfilmentAvailabilityStatus`, `FulfilmentLineStatus`, `FulfilmentPriority`
+- Routes completed:
+  - `/fulfilment` implemented.
+  - `/fulfilment/:orderId` implemented.
+- Known UI shortcuts:
+  - Initial line availability is demo-derived from order quantities and does not integrate a real inventory ledger.
+  - Production/packing requests are tracked as fulfilment task flags and timeline events.
+  - Shipment creation remains a next-stage navigation handoff.
+- Open issues / technical debt:
+  - Build continues to warn about bundle chunk size (>500kB); functional behavior is unaffected.
+- What the next stage should assume:
+  - Fulfilment task availability, reservation progress and dispatch ETA are now available to seed shipment creation and movement tracking in Stage 09.
+
+### Stage 09
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced shipment placeholders with fully interactive pages:
+    - `/shipments`
+    - `/shipments/new`
+    - `/shipments/:shipmentId`
+  - Added shipment list with KPI strip, status/partner filters, table actions (open, status advance, tracking IDs) and timeline preview drawer.
+  - Added shipment builder with released-order/fulfilment context, partial/full toggle, shipment quantity, partner assignment, tracking identifiers, ETD/ETA and notes.
+  - Added shipment detail with tabs (Overview, Tracking, Timeline, Related Documents), milestone updates, live-tracking toggle/sync and close-shipment action.
+  - Added fulfilment-to-shipment deep-link context (`/shipments/new?orderId=...`) from fulfilment workspace.
+- Shared components added/changed:
+  - Reused existing shared primitives with no new shared component introduced:
+    - `PageHeader`, `KpiCard`, `FilterBar`, `DataTable`, `SlidePanel`, `StatusBadge`, `SummaryPanel`, `RightRail`, `ActivityTimeline`, `EmptyState`.
+  - Expanded `StatusBadge` mapping for shipment lifecycle/mode chips (`Packed`, `Dispatched`, `Full`, `Road`, `Sea`, `Air`, `Rail`).
+- Mock data/schema changes:
+  - Added shipment fixtures (`src/data/fixtures/shipments.ts`) with seeded milestone timelines and tracking IDs.
+  - Added persisted shipment store (`src/store/shipment-store.ts`, key: `erp-demo-shipment-store`).
+  - Added domain contracts:
+    - `Shipment`, `ShipmentType`, `ShipmentMode`, `ShipmentStatus`, `ShipmentMilestoneEntry`
+  - Added shipment quantity and sync metadata handling for partial shipment context:
+    - `shipmentQty`, `lastSyncedAt`, `notes`, `createdBy`, `updatedAt`
+- Routes completed:
+  - `/shipments` implemented.
+  - `/shipments/new` implemented.
+  - `/shipments/:shipmentId` implemented.
+- Known UI shortcuts:
+  - Live tracking is a mock state toggle/sync event, not a real partner integration.
+  - Milestone progression is linear (`Packed` -> `Dispatched` -> `In Transit` -> `Delivered` -> `Closed`) for demo clarity.
+  - Related documents tab deep-links into Stage 10 document/archive workspaces.
+- Open issues / technical debt:
+  - Build continues to warn about bundle chunk size (>500kB); functional behavior is unaffected.
+- What the next stage should assume:
+  - Shipment records now provide milestone and identifier context for post-shipment document pack workflows in Stage 10.
+
+### Stage 10
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced document/archive placeholders with fully interactive pages:
+    - `/documents`
+    - `/documents/:shipmentId`
+    - `/archive`
+    - `/archive/:itemId`
+  - Added shipment-grouped document queue with checklist KPIs, approval/distribution filters and row-level actions (open pack, upload, approve pack, send docs).
+  - Added shipment document pack workspace with checklist filter rail, document cards, upload/versioning actions, approval/distribution controls and activity timeline.
+  - Added archive search with left filter rail, top search bar, hierarchy preview and actions (open item, copy ref, view source).
+  - Added archive item detail with metadata summary, hierarchy breadcrumb, audit timeline and related links.
+  - Wired document distribution flows to create/refresh archive records for shipment packs.
+- Shared components added/changed:
+  - Added `DocumentCard` shared component for shipment document metadata/status presentation.
+  - Reused existing primitives:
+    - `PageHeader`, `KpiCard`, `FilterBar`, `DataTable`, `StatusBadge`, `SummaryPanel`, `RightRail`, `ActivityTimeline`, `EmptyState`.
+  - Expanded `StatusBadge` mappings for document/distribution states:
+    - `Missing`, `Ready for Approval`, `Pending Docs`, `Not Sent`, `Sent to Customer`, `Sent to Forwarder`, `Internal Shared`, `Partially Sent`.
+- Mock data/schema changes:
+  - Added documents/archive fixtures (`src/data/fixtures/documents-archive.ts`).
+  - Added persisted documents/archive store (`src/store/document-archive-store.ts`, key: `erp-demo-document-archive-store`).
+  - Added domain contracts:
+    - `ShipmentDocument`, `ShipmentDocumentActivity`
+    - `ArchiveItem`, `ArchiveAuditEvent`, `ArchiveEntityType`
+  - Added archive linkage fields for live-entity deep-linking and search:
+    - `reference`, `sourceRoute`
+- Routes completed:
+  - `/documents` implemented.
+  - `/documents/:shipmentId` implemented.
+  - `/archive` implemented.
+  - `/archive/:itemId` implemented.
+- Known UI shortcuts:
+  - Document upload is metadata-only; no binary storage or file preview rendering.
+  - Distribution and archive updates are simulated local-state actions (no external mail/DMS integration).
+  - Optional-document checklist branch is scaffolded; current seed set focuses on required document types.
+- Open issues / technical debt:
+  - Build continues to warn about bundle chunk size (>500kB); functional behavior is unaffected.
+- What the next stage should assume:
+  - Document approval/distribution states and archive audit records are now available for management reporting in Stage 11.
+
+### Stage 11
+- Date: 2026-03-12
+- What was implemented:
+  - Implemented reports routes with interactive analytics workspaces:
+    - `/reports`
+    - `/reports/customer-history`
+  - Upgraded `/dashboard` with role-prioritized focus tabs (Executive, Sales, Finance, Operations) and KPI deep-links into source modules/reports.
+  - Implemented `/reports` with role-aware tab sets, KPI strip, filter bar, exception panel, report library cards and detail slide-panel drilldowns.
+  - Implemented `/reports/customer-history` with customer/date filters, trend charts, unified transaction table, activity timeline and related quote/order drillbacks.
+  - Added direct route wiring in the app router for Stage 11 insight screens.
+- Shared components added/changed:
+  - Updated `KpiCard` to support optional click behavior (`onClick`) and custom class composition for dashboard/report drill-through interactions.
+  - Reused existing shared primitives: `PageHeader`, `FilterBar`, `StatusBadge`, `DataTable`, `SummaryPanel`, `SlidePanel`, `ActivityTimeline`, `EmptyState`.
+- Mock data/schema changes:
+  - No new entity schema required; reporting views derive analytics from existing CRM/Quote/PI/Payment/LC/Order/Fulfilment/Shipment/Document stores.
+  - No new fixture file introduced for Stage 11.
+- Routes completed:
+  - `/dashboard` enhanced with role-tab prioritization and KPI deep-link behavior.
+  - `/reports` implemented.
+  - `/reports/customer-history` implemented.
+- Known UI shortcuts:
+  - Save view and export actions are demo placeholders with in-page confirmation messaging.
+  - Trend visualizations are compact demo bar charts and not connected to external BI/charting services.
+- Open issues / technical debt:
+  - Build continues to warn about bundle chunk size (>500kB); functionality is unaffected.
+- What the next stage should assume:
+  - Role-aware reporting and customer history drillback surfaces are now available for admin-level governance and configuration scenarios in Stage 12.
+
+### Stage 12
+- Date: 2026-03-12
+- What was implemented:
+  - Replaced `/admin` placeholder with a full administration workspace:
+    - Users & Roles
+    - Approval Rules
+    - Integrations
+    - System Health
+  - Added persisted admin configuration store for:
+    - user/role management
+    - approval-rule management
+    - integration status toggles
+    - health logs/metrics
+    - per-role route visibility overrides
+  - Integrated role-visibility overrides into route access checks (`isRoleAllowed`) so sidebar/route access/command targets update from admin config.
+  - Added approval helper-text linkage from admin rules into quote/order screens:
+    - `/quotes/new`
+    - `/quotes/:quoteId`
+    - `/orders/new`
+    - `/orders/:orderId`
+  - Added loading, empty and simulated error states within admin workflows for demo walkthrough coverage.
+- Shared components added/changed:
+  - Reused shared primitives with no new shared component introduced:
+    - `PageHeader`, `FilterBar`, `DataTable`, `SummaryPanel`, `SlidePanel`, `StatusBadge`, `EmptyState`.
+  - Expanded `StatusBadge` mapping for admin/integration health statuses (`Connected`, `Degraded`, `Disconnected`, `Healthy`).
+- Mock data/schema changes:
+  - Added admin fixtures (`src/data/fixtures/admin.ts`) for users, rules, integrations, health metrics and logs.
+  - Added persisted admin store (`src/store/admin-store.ts`, key: `erp-demo-admin-store`).
+  - Added admin domain contracts:
+    - `AdminUser`, `ApprovalRuleConfig`, `IntegrationService`, `SystemHealthMetric`, `HealthLogEntry`.
+- Routes completed:
+  - `/admin` implemented.
+  - Dynamic role-visibility override behavior now influences all route-access checks.
+- Known UI shortcuts:
+  - Integration actions are simulated toggles (no external API calls).
+  - Simulated error state is UI-only for demo walkthrough control.
+- Open issues / technical debt:
+  - Build continues to warn about bundle chunk size (>500kB); functionality is unaffected.
+- What the next stage should assume:
+  - Stage plan complete through Stage 12; subsequent work should be enhancement/refactor scope rather than canonical-route delivery.
+
+## Refactor warnings
+- Do not rename routes without updating `docs/route-map.md`.
+- Do not change core entity ids or relationships casually; downstream screens depend on them.
+- Preserve shared status badge mapping and approval rail contracts.

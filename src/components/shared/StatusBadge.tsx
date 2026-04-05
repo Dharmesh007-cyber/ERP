@@ -1,0 +1,115 @@
+import { cn } from "../../lib/utils";
+
+const statusClasses: Record<string, string> = {
+  approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  sent: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  draft: "bg-slate-100 text-slate-700 border-slate-200",
+  revised: "bg-amber-50 text-amber-700 border-amber-200",
+  escalated: "bg-rose-50 text-rose-700 border-rose-200",
+  "pending review": "bg-amber-50 text-amber-700 border-amber-200",
+  "pending finance": "bg-violet-50 text-violet-700 border-violet-200",
+  "pending sales head": "bg-violet-50 text-violet-700 border-violet-200",
+  "pending approval": "bg-amber-50 text-amber-700 border-amber-200",
+  "ready for approval": "bg-amber-50 text-amber-700 border-amber-200",
+  "awaiting clarification": "bg-orange-50 text-orange-700 border-orange-200",
+  "pending docs": "bg-rose-50 text-rose-700 border-rose-200",
+  pending: "bg-amber-50 text-amber-700 border-amber-200",
+  "not started": "bg-slate-100 text-slate-700 border-slate-200",
+  packed: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  dispatched: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "in transit": "bg-sky-50 text-sky-700 border-sky-200",
+  delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  closed: "bg-slate-100 text-slate-700 border-slate-200",
+  active: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  inactive: "bg-slate-100 text-slate-700 border-slate-200",
+  "on hold": "bg-rose-50 text-rose-700 border-rose-200",
+  "compliance review": "bg-orange-50 text-orange-700 border-orange-200",
+  verified: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  rejected: "bg-rose-50 text-rose-700 border-rose-200",
+  new: "bg-slate-100 text-slate-700 border-slate-200",
+  assigned: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  contacted: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "follow-up due": "bg-amber-50 text-amber-700 border-amber-200",
+  qualified: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  converted: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  dormant: "bg-slate-100 text-slate-700 border-slate-200",
+  missing: "bg-rose-50 text-rose-700 border-rose-200",
+  accepted: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  cancelled: "bg-slate-100 text-slate-700 border-slate-200",
+  rm: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  rb: "bg-sky-50 text-sky-700 border-sky-200",
+  usd: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  inr: "bg-violet-50 text-violet-700 border-violet-200",
+  eur: "bg-blue-50 text-blue-700 border-blue-200",
+  posted: "bg-sky-50 text-sky-700 border-sky-200",
+  partial: "bg-amber-50 text-amber-700 border-amber-200",
+  reconciled: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  exception: "bg-rose-50 text-rose-700 border-rose-200",
+  "lc received": "bg-sky-50 text-sky-700 border-sky-200",
+  "docs required": "bg-amber-50 text-amber-700 border-amber-200",
+  negotiation: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  realization: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  amended: "bg-violet-50 text-violet-700 border-violet-200",
+  "expiring soon": "bg-rose-50 text-rose-700 border-rose-200",
+  emailed: "bg-blue-50 text-blue-700 border-blue-200",
+  "ledger synced": "bg-emerald-50 text-emerald-700 border-emerald-200",
+  "pending finance approval": "bg-amber-50 text-amber-700 border-amber-200",
+  "not synced": "bg-slate-100 text-slate-700 border-slate-200",
+  synced: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  ready: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  warning: "bg-amber-50 text-amber-700 border-amber-200",
+  critical: "bg-rose-50 text-rose-700 border-rose-200",
+  info: "bg-sky-50 text-sky-700 border-sky-200",
+  "not sent": "bg-slate-100 text-slate-700 border-slate-200",
+  "sent to customer": "bg-emerald-50 text-emerald-700 border-emerald-200",
+  "sent to forwarder": "bg-sky-50 text-sky-700 border-sky-200",
+  "internal shared": "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "partially sent": "bg-amber-50 text-amber-700 border-amber-200",
+  "released to operations": "bg-emerald-50 text-emerald-700 border-emerald-200",
+  blocked: "bg-rose-50 text-rose-700 border-rose-200",
+  cleared: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  overdue: "bg-rose-50 text-rose-700 border-rose-200",
+  "due today": "bg-amber-50 text-amber-700 border-amber-200",
+  "due soon": "bg-orange-50 text-orange-700 border-orange-200",
+  upcoming: "bg-slate-100 text-slate-700 border-slate-200",
+  "awaiting allocation": "bg-slate-100 text-slate-700 border-slate-200",
+  "partially reserved": "bg-amber-50 text-amber-700 border-amber-200",
+  reserved: "bg-sky-50 text-sky-700 border-sky-200",
+  "production requested": "bg-violet-50 text-violet-700 border-violet-200",
+  "packing requested": "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "ready to dispatch": "bg-emerald-50 text-emerald-700 border-emerald-200",
+  available: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  short: "bg-rose-50 text-rose-700 border-rose-200",
+  high: "bg-rose-50 text-rose-700 border-rose-200",
+  medium: "bg-amber-50 text-amber-700 border-amber-200",
+  low: "bg-slate-100 text-slate-700 border-slate-200",
+  full: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  road: "bg-slate-100 text-slate-700 border-slate-200",
+  sea: "bg-blue-50 text-blue-700 border-blue-200",
+  air: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  rail: "bg-violet-50 text-violet-700 border-violet-200",
+  connected: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  degraded: "bg-amber-50 text-amber-700 border-amber-200",
+  disconnected: "bg-rose-50 text-rose-700 border-rose-200",
+  healthy: "bg-emerald-50 text-emerald-700 border-emerald-200",
+};
+
+interface StatusBadgeProps {
+  status: string;
+}
+
+export function StatusBadge({ status }: StatusBadgeProps) {
+  const normalized = status.toLowerCase();
+  const classes = statusClasses[normalized] ?? "bg-slate-100 text-slate-700 border-slate-200";
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium capitalize",
+        classes,
+      )}
+    >
+      {status}
+    </span>
+  );
+}

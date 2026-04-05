@@ -1,0 +1,196 @@
+import type {
+  AdminUser,
+  ApprovalRuleConfig,
+  HealthLogEntry,
+  IntegrationService,
+  SystemHealthMetric,
+} from "../../types/domain";
+
+export const seedAdminUsers: AdminUser[] = [
+  {
+    id: "usr-sales-01",
+    name: "Anita Raj",
+    email: "anita.raj@erpdemo.local",
+    role: "sales_manager",
+    status: "Active",
+    lastLogin: "2026-03-12 10:22",
+  },
+  {
+    id: "usr-sales-02",
+    name: "Rahul Joshi",
+    email: "rahul.joshi@erpdemo.local",
+    role: "sales_head",
+    status: "Active",
+    lastLogin: "2026-03-12 09:58",
+  },
+  {
+    id: "usr-fin-01",
+    name: "Neha Sharma",
+    email: "neha.sharma@erpdemo.local",
+    role: "finance_team",
+    status: "Active",
+    lastLogin: "2026-03-12 10:05",
+  },
+  {
+    id: "usr-log-01",
+    name: "Amaan Qureshi",
+    email: "amaan.qureshi@erpdemo.local",
+    role: "logistics_team",
+    status: "Active",
+    lastLogin: "2026-03-12 08:44",
+  },
+  {
+    id: "usr-ops-01",
+    name: "Priya Menon",
+    email: "priya.menon@erpdemo.local",
+    role: "operations_team",
+    status: "Active",
+    lastLogin: "2026-03-12 09:31",
+  },
+  {
+    id: "usr-admin-01",
+    name: "Karan Patel",
+    email: "karan.patel@erpdemo.local",
+    role: "admin",
+    status: "Active",
+    lastLogin: "2026-03-12 10:40",
+  },
+];
+
+export const seedApprovalRules: ApprovalRuleConfig[] = [
+  {
+    id: "apr-rule-quote",
+    rule: "Quote Risk Threshold",
+    appliesTo: "Quotations",
+    conditions: "Discount > 5% or value >= USD 50,000",
+    approvers: ["sales_head", "finance_team"],
+    status: "Active",
+    helperText: "High-value or discounted quotes route to Sales Head, then Finance approval.",
+    updatedAt: "2026-03-12 10:10",
+    updatedBy: "usr-admin-01",
+  },
+  {
+    id: "apr-rule-order",
+    rule: "Order Release Gate",
+    appliesTo: "Sales Orders",
+    conditions: "Compliance must be Cleared and payment exceptions resolved",
+    approvers: ["sales_head", "finance_team"],
+    status: "Active",
+    helperText: "Sales Orders require sequential Sales Head and Finance approvals before release.",
+    updatedAt: "2026-03-12 10:12",
+    updatedBy: "usr-admin-01",
+  },
+  {
+    id: "apr-rule-pi",
+    rule: "PI Finance Review",
+    appliesTo: "Proforma Invoices",
+    conditions: "All proforma invoices above USD 20,000",
+    approvers: ["finance_team"],
+    status: "Active",
+    helperText: "Finance approval is mandatory for high-value PI dispatch.",
+    updatedAt: "2026-03-12 10:15",
+    updatedBy: "usr-admin-01",
+  },
+];
+
+export const seedIntegrationServices: IntegrationService[] = [
+  {
+    id: "int-smtp",
+    service: "SMTP Gateway",
+    type: "Messaging",
+    environment: "Sandbox",
+    status: "Connected",
+    lastSync: "2026-03-12 10:05",
+  },
+  {
+    id: "int-fx",
+    service: "FX Rates API",
+    type: "Market Data",
+    environment: "Production",
+    status: "Connected",
+    lastSync: "2026-03-12 10:09",
+  },
+  {
+    id: "int-docs",
+    service: "Document Storage",
+    type: "Storage",
+    environment: "Production",
+    status: "Degraded",
+    lastSync: "2026-03-12 09:52",
+  },
+  {
+    id: "int-shipping",
+    service: "Shipping Connector",
+    type: "Logistics",
+    environment: "Sandbox",
+    status: "Disconnected",
+    lastSync: "2026-03-12 08:20",
+  },
+  {
+    id: "int-erp",
+    service: "Accounting Sync",
+    type: "Finance",
+    environment: "Sandbox",
+    status: "Connected",
+    lastSync: "2026-03-12 09:58",
+  },
+];
+
+export const seedSystemHealthMetrics: SystemHealthMetric[] = [
+  {
+    id: "health-uptime",
+    metric: "Platform Uptime",
+    value: "99.62%",
+    status: "Healthy",
+    note: "Within target threshold",
+    updatedAt: "2026-03-12 10:30",
+  },
+  {
+    id: "health-backup",
+    metric: "Daily Backup",
+    value: "Completed",
+    status: "Healthy",
+    note: "Last backup at 02:30 UTC",
+    updatedAt: "2026-03-12 02:31",
+  },
+  {
+    id: "health-latency",
+    metric: "Page Load p95",
+    value: "1.84s",
+    status: "Warning",
+    note: "Near threshold during peak hours",
+    updatedAt: "2026-03-12 10:24",
+  },
+  {
+    id: "health-security",
+    metric: "Security Alerts",
+    value: "0 Open",
+    status: "Healthy",
+    note: "No unresolved critical alerts",
+    updatedAt: "2026-03-12 10:28",
+  },
+];
+
+export const seedHealthLogs: HealthLogEntry[] = [
+  {
+    id: "hl-001",
+    service: "Document Storage",
+    message: "Latency spike observed on upload endpoint; monitoring active.",
+    status: "Warning",
+    timestamp: "2026-03-12 09:52",
+  },
+  {
+    id: "hl-002",
+    service: "FX Rates API",
+    message: "Scheduled sync completed successfully.",
+    status: "Info",
+    timestamp: "2026-03-12 09:49",
+  },
+  {
+    id: "hl-003",
+    service: "Shipping Connector",
+    message: "Connector is offline in sandbox environment.",
+    status: "Critical",
+    timestamp: "2026-03-12 08:20",
+  },
+];

@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeFlow ERP — Import & Trading Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0f1b2d;
+  --navy2: #162236;
+  --navy3: #1e2f48;
+  --teal: #00c9a7;
+  --teal2: #00a98c;
+  --amber: #f5a623;
+  --red: #e05252;
+  --green: #3ecf8e;
+  --blue: #4a9eff;
+  --purple: #9b7fe8;
+  --text: #e8edf5;
+  --text2: #8fa3bc;
+  --text3: #5d7a99;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(0,201,167,0.25);
+  --card: rgba(22,34,54,0.95);
+  --card2: rgba(30,47,72,0.8);
+  --shadow: 0 4px 32px rgba(0,0,0,0.4);
+  --radius: 12px;
+  --radius2: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{position:fixed;left:0;top:0;width:230px;height:100vh;background:var(--navy2);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:.3s;}
+.logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--teal),var(--blue));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;}
+.logo-text{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--text);line-height:1.2;}
+.logo-sub{font-size:9px;color:var(--text3);font-weight:500;letter-spacing:.05em;text-transform:uppercase;}
+.nav{flex:1;overflow-y:auto;padding:12px 0;}
+.nav-section{padding:8px 16px 4px;font-size:9px;color:var(--text3);font-weight:600;letter-spacing:.1em;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;transition:.15s;border-radius:0;position:relative;font-size:13px;color:var(--text2);font-weight:500;}
+.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text);}
+.nav-item.active{background:rgba(0,201,167,0.1);color:var(--teal);border-right:2px solid var(--teal);}
+.nav-item .ni{width:16px;text-align:center;font-size:14px;flex-shrink:0;}
+.nav-badge{margin-left:auto;background:var(--teal);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px;}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border);}
+.user-chip{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--radius2);background:var(--card2);}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.user-info{flex:1;}
+.user-name{font-size:12px;font-weight:600;color:var(--text);}
+.user-role{font-size:10px;color:var(--text3);}
+
+/* ─── MAIN ─── */
+.main{margin-left:230px;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{height:60px;background:var(--navy2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 28px;gap:16px;position:sticky;top:0;z-index:50;}
+.page-title{font-size:17px;font-weight:700;color:var(--text);flex:1;}
+.page-crumb{font-size:12px;color:var(--text3);}
+.topbar-actions{display:flex;align-items:center;gap:10px;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius2);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;transition:.15s;}
+.btn-teal{background:var(--teal);color:#0f1b2d;}
+.btn-teal:hover{background:var(--teal2);}
+.btn-outline{background:transparent;color:var(--text2);border:1px solid var(--border);}
+.btn-outline:hover{background:rgba(255,255,255,0.05);color:var(--text);}
+.btn-sm{padding:5px 10px;font-size:11px;}
+.btn-danger{background:rgba(224,82,82,0.15);color:var(--red);border:1px solid rgba(224,82,82,0.3);}
+.btn-amber{background:rgba(245,166,35,0.15);color:var(--amber);border:1px solid rgba(245,166,35,0.3);}
+.notif{width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--card2);border-radius:var(--radius2);cursor:pointer;color:var(--text2);font-size:16px;position:relative;}
+.notif-dot{position:absolute;top:7px;right:7px;width:7px;height:7px;background:var(--red);border-radius:50%;border:2px solid var(--navy2);}
+
+/* ─── SCREENS ─── */
+.screen{display:none;padding:28px;animation:fadeIn .25s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* ─── DASHBOARD ─── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.stat-card.s1::before{background:linear-gradient(90deg,var(--teal),var(--blue));}
+.stat-card.s2::before{background:linear-gradient(90deg,var(--amber),#f77f00);}
+.stat-card.s3::before{background:linear-gradient(90deg,var(--green),var(--teal));}
+.stat-card.s4::before{background:linear-gradient(90deg,var(--purple),var(--blue));}
+.stat-label{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+.stat-value{font-size:28px;font-weight:700;color:var(--text);font-family:'DM Mono',monospace;line-height:1;}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:6px;}
+.stat-icon{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:32px;opacity:0.12;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;}
+
+/* ─── CARDS ─── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.card-title{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+.card-title .dot{width:8px;height:8px;border-radius:50%;}
+
+/* ─── TABLE ─── */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:10px 12px;color:var(--text3);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text2);vertical-align:middle;white-space:nowrap;}
+tr:hover td{background:rgba(255,255,255,0.02);color:var(--text);}
+tr:last-child td{border-bottom:none;}
+.td-bold{color:var(--text);font-weight:600;}
+
+/* ─── PIPELINE ─── */
+.pipeline{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:24px;}
+.stage{flex-shrink:0;width:200px;}
+.stage-head{padding:10px 14px;border-radius:var(--radius2) var(--radius2) 0 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;justify-content:space-between;}
+.stage-body{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius2) var(--radius2);min-height:80px;padding:8px;}
+.pipe-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:.15s;}
+.pipe-card:hover{border-color:var(--teal);transform:translateX(2px);}
+.pipe-card-id{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:4px;}
+.pipe-card-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.pipe-card-meta{font-size:10px;color:var(--text3);}
+
+/* ─── FORMS ─── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.form-full{grid-column:1/-1;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;}
+.form-label .req{color:var(--teal);margin-left:2px;}
+.form-input,.form-select,.form-textarea{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:var(--radius2);padding:9px 12px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;transition:.15s;width:100%;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--teal);background:rgba(0,201,167,0.05);}
+.form-input::placeholder{color:var(--text3);}
+.form-select option{background:var(--navy2);}
+.form-textarea{resize:vertical;min-height:80px;}
+.form-section{margin-bottom:24px;}
+.form-section-title{font-size:12px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:8px;}
+.form-section-title::before{content:'';width:3px;height:14px;background:var(--teal);border-radius:2px;}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;padding-top:20px;border-top:1px solid var(--border);margin-top:20px;}
+
+/* ─── BADGES ─── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;}
+.badge-new{background:rgba(74,158,255,0.15);color:var(--blue);}
+.badge-new::before{background:var(--blue);}
+.badge-progress{background:rgba(245,166,35,0.15);color:var(--amber);}
+.badge-progress::before{background:var(--amber);}
+.badge-done{background:rgba(62,207,142,0.15);color:var(--green);}
+.badge-done::before{background:var(--green);}
+.badge-hold{background:rgba(224,82,82,0.15);color:var(--red);}
+.badge-hold::before{background:var(--red);}
+.badge-confirm{background:rgba(155,127,232,0.15);color:var(--purple);}
+.badge-confirm::before{background:var(--purple);}
+
+/* ─── FLOW / WORKFLOW ─── */
+.workflow-wrap{padding:10px 0 20px;}
+.wf-steps{display:flex;align-items:flex-start;gap:0;position:relative;}
+.wf-steps::before{content:'';position:absolute;top:28px;left:28px;right:28px;height:2px;background:linear-gradient(90deg,var(--teal),var(--blue),var(--purple));opacity:0.3;z-index:0;}
+.wf-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:1;}
+.wf-step-circle{width:56px;height:56px;border-radius:50%;border:2px solid var(--border);background:var(--navy2);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:10px;transition:.3s;flex-shrink:0;}
+.wf-step.done .wf-step-circle{border-color:var(--green);background:rgba(62,207,142,0.1);}
+.wf-step.active .wf-step-circle{border-color:var(--teal);background:rgba(0,201,167,0.15);box-shadow:0 0 0 6px rgba(0,201,167,0.1);}
+.wf-step.pending .wf-step-circle{border-color:var(--border);opacity:0.5;}
+.wf-step-num{position:absolute;top:-4px;right:-4px;width:18px;height:18px;background:var(--navy2);border:1px solid var(--teal);border-radius:50%;font-size:8px;font-weight:700;color:var(--teal);display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;}
+.wf-step-label{font-size:10px;font-weight:700;color:var(--text2);text-align:center;line-height:1.3;max-width:80px;}
+.wf-step-sub{font-size:9px;color:var(--text3);text-align:center;margin-top:2px;}
+.wf-connector{width:40px;height:2px;background:var(--border);margin-top:27px;flex-shrink:0;}
+
+/* ─── TIMELINE ─── */
+.timeline{padding-left:20px;}
+.tl-item{position:relative;padding:0 0 18px 28px;}
+.tl-item::before{content:'';position:absolute;left:0;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--teal);background:var(--navy);}
+.tl-item::after{content:'';position:absolute;left:4px;top:16px;bottom:0;width:2px;background:var(--border);}
+.tl-item:last-child::after{display:none;}
+.tl-item.done::before{background:var(--green);border-color:var(--green);}
+.tl-item.active::before{background:var(--teal);border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,201,167,0.2);}
+.tl-time{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:2px;}
+.tl-label{font-size:12px;font-weight:600;color:var(--text);}
+.tl-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+
+/* ─── KPI ROW ─── */
+.kpi-mini{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.kpi-mini:last-child{border-bottom:none;}
+.kpi-mini-label{font-size:12px;color:var(--text2);}
+.kpi-mini-val{font-size:13px;font-weight:700;color:var(--text);font-family:'DM Mono',monospace;}
+
+/* ─── SEARCH BAR ─── */
+.search-wrap{position:relative;margin-bottom:20px;}
+.search-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:11px 16px 11px 40px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;}
+.search-input:focus{border-color:var(--teal);}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;}
+
+/* ─── DOC LIST ─── */
+.doc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.doc-item{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius2);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.15s;}
+.doc-item:hover{border-color:var(--teal);background:rgba(0,201,167,0.05);}
+.doc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.doc-icon.pdf{background:rgba(224,82,82,0.15);}
+.doc-icon.xls{background:rgba(62,207,142,0.15);}
+.doc-icon.img{background:rgba(74,158,255,0.15);}
+.doc-name{font-size:12px;font-weight:600;color:var(--text);}
+.doc-meta{font-size:10px;color:var(--text3);margin-top:2px;}
+.doc-status{margin-left:auto;font-size:10px;}
+
+/* ─── REPORT ─── */
+.report-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:0;overflow:hidden;margin-bottom:20px;}
+.report-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.report-title{font-size:13px;font-weight:700;color:var(--text);}
+.report-body{padding:16px 20px;}
+
+/* ─── PROGRESS BAR ─── */
+.progress-wrap{margin-top:6px;}
+.progress-bar{height:4px;background:rgba(255,255,255,0.07);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:2px;transition:width .6s ease;}
+.progress-label{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:4px;}
+
+/* ─── CHART BAR (CSS) ─── */
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:100px;padding:8px 0;}
+.bar{flex:1;border-radius:4px 4px 0 0;min-height:4px;position:relative;cursor:pointer;transition:.2s;}
+.bar:hover{opacity:0.8;}
+.bar-label{font-size:9px;color:var(--text3);text-align:center;margin-top:6px;}
+
+/* ─── TABS ─── */
+.tabs{display:flex;gap:2px;background:rgba(255,255,255,0.04);border-radius:var(--radius2);padding:3px;margin-bottom:20px;width:fit-content;}
+.tab{padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text3);cursor:pointer;transition:.15s;}
+.tab.active{background:var(--teal);color:#0f1b2d;}
+.tab:hover:not(.active){color:var(--text);background:rgba(255,255,255,0.05);}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--navy3);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+
+/* ─── ALERT ─── */
+.alert{padding:10px 14px;border-radius:var(--radius2);font-size:12px;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.alert-info{background:rgba(74,158,255,0.1);border:1px solid rgba(74,158,255,0.3);color:#7ab8ff;}
+.alert-warn{background:rgba(245,166,35,0.1);border:1px solid rgba(245,166,35,0.3);color:#f5c55a;}
+.alert-success{background:rgba(62,207,142,0.1);border:1px solid rgba(62,207,142,0.3);color:#5de0a5;}
+
+/* ─── VESSEL TRACKER ─── */
+.vessel-map{background:linear-gradient(135deg,var(--navy3) 0%,rgba(0,201,167,0.05) 100%);border:1px solid var(--border2);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;margin-bottom:20px;min-height:180px;}
+.vessel-map::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 30px,rgba(255,255,255,0.015) 30px,rgba(255,255,255,0.015) 31px),repeating-linear-gradient(90deg,transparent,transparent 30px,rgba(255,255,255,0.015) 30px,rgba(255,255,255,0.015) 31px);}
+.vessel-route{position:absolute;top:50%;left:10%;right:10%;transform:translateY(-50%);height:2px;background:linear-gradient(90deg,var(--amber),var(--teal));border-radius:1px;opacity:0.6;}
+.vessel-dot{position:absolute;top:50%;width:14px;height:14px;background:var(--teal);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(0,201,167,0.2),0 0 12px rgba(0,201,167,0.4);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(0,201,167,0.2);}50%{box-shadow:0 0 0 8px rgba(0,201,167,0.1);}}
+.port-marker{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;}
+.port-dot{width:8px;height:8px;background:var(--amber);border-radius:50%;}
+.port-label{font-size:9px;color:var(--amber);font-weight:700;white-space:nowrap;}
+
+/* ─── MISC ─── */
+.sep{height:1px;background:var(--border);margin:20px 0;}
+.tag{display:inline-flex;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(255,255,255,0.07);color:var(--text2);margin:2px;}
+.mono{font-family:'DM Mono',monospace;}
+.text-teal{color:var(--teal);}
+.text-amber{color:var(--amber);}
+.text-green{color:var(--green);}
+.text-red{color:var(--red);}
+.text-blue{color:var(--blue);}
+.text-muted{color:var(--text3);}
+.fw6{font-weight:600;}
+.fs11{font-size:11px;}
+.flex{display:flex;}
+.flex-ac{display:flex;align-items:center;}
+.gap8{gap:8px;}
+.gap12{gap:12px;}
+.mt8{margin-top:8px;}
+.mt12{margin-top:12px;}
+.mt16{margin-top:16px;}
+.mb8{margin-bottom:8px;}
+.mb16{margin-bottom:16px;}
+.full{width:100%;}
+</style>
+</head>
+<body>
+
+<!-- ─── SIDEBAR ─── -->
+<div class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-icon">TF</div>
+    <div>
+      <div class="logo-text">TradeFlow</div>
+      <div class="logo-sub">Import ERP</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="showScreen('dashboard')"><span class="ni">⊞</span> Dashboard</div>
+    <div class="nav-item" onclick="showScreen('workflow')"><span class="ni">⇶</span> Process Flow</div>
+
+    <div class="nav-section">Sales</div>
+    <div class="nav-item" onclick="showScreen('enquiry')"><span class="ni">✉</span> Sales Enquiry <span class="nav-badge">4</span></div>
+    <div class="nav-item" onclick="showScreen('pipeline')"><span class="ni">◈</span> Pipeline</div>
+
+    <div class="nav-section">Orders</div>
+    <div class="nav-item" onclick="showScreen('orderconf')"><span class="ni">✓</span> Order Confirmation</div>
+    <div class="nav-item" onclick="showScreen('proforma')"><span class="ni">📄</span> Proforma Invoice</div>
+    <div class="nav-item" onclick="showScreen('payment')"><span class="ni">₹</span> Payment / LC</div>
+
+    <div class="nav-section">Procurement</div>
+    <div class="nav-item" onclick="showScreen('vendorpo')"><span class="ni">🏭</span> Vendor PO</div>
+    <div class="nav-item" onclick="showScreen('vendorpay')"><span class="ni">💸</span> Vendor Payment</div>
+
+    <div class="nav-section">Logistics</div>
+    <div class="nav-item" onclick="showScreen('logistics')"><span class="ni">🚢</span> Logistics Update</div>
+    <div class="nav-item" onclick="showScreen('vessel')"><span class="ni">⚓</span> Vessel Tracker</div>
+
+    <div class="nav-section">Documents</div>
+    <div class="nav-item" onclick="showScreen('docs')"><span class="ni">📂</span> Documents</div>
+    <div class="nav-item" onclick="showScreen('comdocs')"><span class="ni">🧾</span> Commercial Invoice</div>
+
+    <div class="nav-section">Reports</div>
+    <div class="nav-item" onclick="showScreen('reports')"><span class="ni">📊</span> MIS Reports</div>
+    <div class="nav-item" onclick="showScreen('audit')"><span class="ni">🔍</span> Audit</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">R</div>
+      <div class="user-info">
+        <div class="user-name">Ravi Kumar</div>
+        <div class="user-role">Commercial Manager</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MAIN CONTENT ─── -->
+<div class="main">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div>
+    <div class="page-title" id="topTitle">Dashboard</div>
+    <div class="page-crumb" id="topCrumb">TradeFlow / Overview</div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-outline btn-sm" onclick="showScreen('enquiry')">+ New Enquiry</button>
+    <button class="btn btn-teal btn-sm" onclick="showScreen('proforma')">+ Proforma Invoice</button>
+    <div class="notif">🔔<span class="notif-dot"></span></div>
+    <div class="avatar" style="cursor:pointer">R</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 1: DASHBOARD
+══════════════════════════════════════════════════════════ -->
+<div class="screen active" id="screen-dashboard">
+  <div class="stats-row">
+    <div class="stat-card s1">
+      <div class="stat-label">Active Enquiries</div>
+      <div class="stat-value">24</div>
+      <div class="stat-sub">↑ 3 this week</div>
+      <div class="stat-icon">✉</div>
+    </div>
+    <div class="stat-card s2">
+      <div class="stat-label">Open Orders</div>
+      <div class="stat-value">11</div>
+      <div class="stat-sub">₹ 4.2 Cr value</div>
+      <div class="stat-icon">📦</div>
+    </div>
+    <div class="stat-card s3">
+      <div class="stat-label">In-Transit</div>
+      <div class="stat-value">3</div>
+      <div class="stat-sub">Vessels at sea</div>
+      <div class="stat-icon">🚢</div>
+    </div>
+    <div class="stat-card s4">
+      <div class="stat-label">Docs Pending</div>
+      <div class="stat-value">7</div>
+      <div class="stat-sub">Awaiting finalization</div>
+      <div class="stat-icon">📂</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- Pipeline summary -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot" style="background:var(--teal)"></span>Order Pipeline</div>
+        <span class="btn btn-outline btn-sm" onclick="showScreen('pipeline')">View All</span>
+      </div>
+      <div class="kpi-mini"><span class="kpi-mini-label">📩 Enquiry</span><span class="kpi-mini-val text-blue">8</span></div>
+      <div class="kpi-mini"><span class="kpi-mini-label">🤝 Order Confirmed</span><span class="kpi-mini-val text-amber">5</span></div>
+      <div class="kpi-mini"><span class="kpi-mini-label">💳 Payment Received</span><span class="kpi-mini-val text-teal">4</span></div>
+      <div class="kpi-mini"><span class="kpi-mini-label">🏭 Vendor PO Placed</span><span class="kpi-mini-val text-purple">3</span></div>
+      <div class="kpi-mini"><span class="kpi-mini-label">🚢 Shipment In Transit</span><span class="kpi-mini-val text-green">3</span></div>
+      <div class="kpi-mini"><span class="kpi-mini-label">✅ Delivered</span><span class="kpi-mini-val text-green">2</span></div>
+    </div>
+
+    <!-- Recent Enquiries -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Recent Enquiries</div>
+        <span class="btn btn-outline btn-sm" onclick="showScreen('enquiry')">View All</span>
+      </div>
+      <table>
+        <thead><tr><th>Customer</th><th>Product</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="td-bold">Fenix Glass Ltd</td><td>Soda Feldspar</td><td><span class="badge badge-new">New</span></td></tr>
+          <tr><td class="td-bold">Hyderabad Ceramics</td><td>Potassium Feldspar</td><td><span class="badge badge-progress">Follow-up</span></td></tr>
+          <tr><td class="td-bold">Bharat Tiles</td><td>Quartz Sand</td><td><span class="badge badge-confirm">Confirmed</span></td></tr>
+          <tr><td class="td-bold">GLO Industries</td><td>Borax</td><td><span class="badge badge-hold">On Hold</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- Vessel Tracker mini -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Active Shipments</div>
+        <span class="btn btn-outline btn-sm" onclick="showScreen('vessel')">Track All</span>
+      </div>
+      <div class="vessel-map" style="min-height:120px;">
+        <div class="vessel-route"></div>
+        <div class="port-marker" style="left:10%"><div class="port-dot"></div><div class="port-label">Turkey</div></div>
+        <div class="vessel-dot" style="left:45%"></div>
+        <div class="port-marker" style="right:10%"><div class="port-dot"></div><div class="port-label">Vizag</div></div>
+      </div>
+      <div class="kpi-mini"><span class="kpi-mini-label">🚢 MV Ege Star</span><span class="kpi-mini-val text-teal">ETA: 18 Apr</span></div>
+      <div class="kpi-mini"><span class="kpi-mini-label">🚢 MV Bosphorus</span><span class="kpi-mini-val text-amber">ETA: 22 Apr</span></div>
+    </div>
+
+    <!-- Upcoming Tasks -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot" style="background:var(--red)"></span>Follow-ups & Tasks</div>
+      </div>
+      <div class="timeline">
+        <div class="tl-item done">
+          <div class="tl-time">02 Apr 2025</div>
+          <div class="tl-label">LC Confirmation — Fenix Glass</div>
+          <div class="tl-sub">PI #ETI-2025-041</div>
+        </div>
+        <div class="tl-item active">
+          <div class="tl-time">Today</div>
+          <div class="tl-label">Draft BL Review — Bharat Tiles</div>
+          <div class="tl-sub">PI #ETI-2025-039</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-time">06 Apr 2025</div>
+          <div class="tl-label">Follow-up Call — GLO Industries</div>
+          <div class="tl-sub">Quotation pending</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-time">10 Apr 2025</div>
+          <div class="tl-label">Insurance Policy Upload — MV Ege Star</div>
+          <div class="tl-sub">ETI-ORDER-028</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Docs pending -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="dot" style="background:var(--blue)"></span>Document Pending Checklist</div>
+    </div>
+    <div class="doc-grid">
+      <div class="doc-item"><div class="doc-icon pdf">📄</div><div><div class="doc-name">Bill of Lading — BT-045</div><div class="doc-meta">Bharat Tiles · Final BL awaited</div></div><span class="badge badge-progress">Pending</span></div>
+      <div class="doc-item"><div class="doc-icon img">🖼</div><div><div class="doc-name">Certificate of Origin — FG-041</div><div class="doc-meta">Fenix Glass · Turkey supplier</div></div><span class="badge badge-new">New</span></div>
+      <div class="doc-item"><div class="doc-icon xls">📋</div><div><div class="doc-name">COA — GL-039</div><div class="doc-meta">GLO Industries · Quartz</div></div><span class="badge badge-done">Uploaded</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 2: PROCESS WORKFLOW
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-workflow">
+  <div class="alert alert-info">📌 This is the end-to-end process flow for an import trade order from enquiry to delivery.</div>
+
+  <div class="card mb16">
+    <div class="card-header"><div class="card-title">End-to-End Order Lifecycle — Process Flow</div></div>
+    <div class="workflow-wrap">
+      <div class="wf-steps">
+        <div class="wf-step done" onclick="showScreen('enquiry')" style="cursor:pointer">
+          <div class="wf-step-circle">✉<span class="wf-step-num">1</span></div>
+          <div class="wf-step-label">Sales Enquiry</div>
+          <div class="wf-step-sub">Capture & Follow-up</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step done" onclick="showScreen('orderconf')" style="cursor:pointer">
+          <div class="wf-step-circle">🤝<span class="wf-step-num">2</span></div>
+          <div class="wf-step-label">Order Confirmation</div>
+          <div class="wf-step-sub">KYC + PO</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step active" onclick="showScreen('proforma')" style="cursor:pointer">
+          <div class="wf-step-circle">📄<span class="wf-step-num">3</span></div>
+          <div class="wf-step-label">Proforma Invoice</div>
+          <div class="wf-step-sub">Issue PI</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step pending" onclick="showScreen('payment')" style="cursor:pointer">
+          <div class="wf-step-circle">₹<span class="wf-step-num">4</span></div>
+          <div class="wf-step-label">Advance / LC</div>
+          <div class="wf-step-sub">Payment Collection</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step pending" onclick="showScreen('vendorpo')" style="cursor:pointer">
+          <div class="wf-step-circle">🏭<span class="wf-step-num">5</span></div>
+          <div class="wf-step-label">Vendor PO</div>
+          <div class="wf-step-sub">Turkey Supplier</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step pending" onclick="showScreen('vendorpay')" style="cursor:pointer">
+          <div class="wf-step-circle">💸<span class="wf-step-num">6</span></div>
+          <div class="wf-step-label">Vendor Payment</div>
+          <div class="wf-step-sub">SWIFT / LC</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step pending" onclick="showScreen('logistics')" style="cursor:pointer">
+          <div class="wf-step-circle">🚢<span class="wf-step-num">7</span></div>
+          <div class="wf-step-label">Logistics</div>
+          <div class="wf-step-sub">Shipment Tracking</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step pending" onclick="showScreen('docs')" style="cursor:pointer">
+          <div class="wf-step-circle">📂<span class="wf-step-num">8</span></div>
+          <div class="wf-step-label">Documents</div>
+          <div class="wf-step-sub">BL, COA, CO etc</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step pending">
+          <div class="wf-step-circle">✅<span class="wf-step-num">9</span></div>
+          <div class="wf-step-label">Delivery & Closure</div>
+          <div class="wf-step-sub">DORD & Customs</div>
+        </div>
+        <div class="wf-connector"></div>
+        <div class="wf-step pending" onclick="showScreen('reports')" style="cursor:pointer">
+          <div class="wf-step-circle">📊<span class="wf-step-num">10</span></div>
+          <div class="wf-step-label">MIS & Audit</div>
+          <div class="wf-step-sub">Reports</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Key Milestones per Order</div></div>
+      <div class="timeline">
+        <div class="tl-item done"><div class="tl-label">Sales Enquiry Received</div><div class="tl-sub">Customer details, product, qty, payment term</div></div>
+        <div class="tl-item done"><div class="tl-label">KYC + Customer PO</div><div class="tl-sub">PAN, GST, IEC, Site address</div></div>
+        <div class="tl-item done"><div class="tl-label">Proforma Invoice Issued</div><div class="tl-sub">PI Number, payment terms</div></div>
+        <div class="tl-item active"><div class="tl-label">Advance / LC Confirmed</div><div class="tl-sub">SWIFT copy / LC No.</div></div>
+        <div class="tl-item"><div class="tl-label">Vendor PO Placed (Turkey)</div><div class="tl-sub">Product-wise PO, BOL booking</div></div>
+        <div class="tl-item"><div class="tl-label">Shipment Planning</div><div class="tl-sub">Container, vessel, booking no.</div></div>
+        <div class="tl-item"><div class="tl-label">ATD POL → ATA POD</div><div class="tl-sub">Port of Loading → Port of Destination</div></div>
+        <div class="tl-item"><div class="tl-label">Customs Clearance</div><div class="tl-sub">DORD, Let Export, Final Delivery</div></div>
+        <div class="tl-item"><div class="tl-label">Shipment Closure</div><div class="tl-sub">Docs shared, payment reconciled</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Department Responsibilities</div></div>
+      <table>
+        <thead><tr><th>Department</th><th>Key Responsibility</th><th>Stage</th></tr></thead>
+        <tbody>
+          <tr><td class="td-bold text-blue">Sales</td><td>Enquiry, Follow-up, KYC</td><td>1–2</td></tr>
+          <tr><td class="td-bold text-teal">Commercial</td><td>PI, LC/Advance, Order Mgmt</td><td>3–4</td></tr>
+          <tr><td class="td-bold text-amber">Procurement</td><td>Vendor PO, Supplier Comm.</td><td>5–6</td></tr>
+          <tr><td class="td-bold text-purple">Logistics</td><td>Vessel, Container, ETA/ETD</td><td>7</td></tr>
+          <tr><td class="td-bold text-green">Documentation</td><td>BL, COA, CO, Invoices</td><td>8</td></tr>
+          <tr><td class="td-bold text-red">Finance</td><td>Payment, Insurance, Audit</td><td>All</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 3: SALES ENQUIRY FORM
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-enquiry">
+  <div class="tabs">
+    <div class="tab active" id="et1" onclick="switchTab('e','1')">All Enquiries</div>
+    <div class="tab" id="et2" onclick="switchTab('e','2')">New Enquiry</div>
+    <div class="tab" id="et3" onclick="switchTab('e','3')">Follow-ups</div>
+  </div>
+
+  <!-- List -->
+  <div id="epanel1">
+    <div class="search-wrap"><span class="search-icon">🔍</span><input class="search-input" placeholder="Search by customer, product, enquiry ID…"></div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Sales Enquiry Register</div>
+        <div class="flex-ac gap8">
+          <select class="form-select" style="width:140px;padding:6px 10px;font-size:12px;"><option>All Status</option><option>New</option><option>Follow-up</option><option>Converted</option><option>Rejected</option></select>
+          <button class="btn btn-teal btn-sm" onclick="switchTab('e','2')">+ New Enquiry</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>ENQ #</th><th>Date</th><th>Customer</th><th>Group</th><th>Product</th><th>Qty/Yr</th><th>Industry</th><th>Pay Term</th><th>Follow-up</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td class="mono text-teal">ENQ-2501</td><td>01 Apr 25</td><td class="td-bold">Fenix Glass Ltd</td><td>Fenix Group</td><td>Soda Feldspar</td><td>500 MT</td><td>Glass</td><td>LC</td><td>06 Apr</td><td><span class="badge badge-new">New</span></td><td><button class="btn btn-outline btn-sm">Open</button></td></tr>
+            <tr><td class="mono text-teal">ENQ-2502</td><td>31 Mar 25</td><td class="td-bold">Hyderabad Ceramics</td><td>HCL Group</td><td>Potassium Feldspar</td><td>300 MT</td><td>Ceramic</td><td>Advance</td><td>04 Apr</td><td><span class="badge badge-progress">Follow-up</span></td><td><button class="btn btn-outline btn-sm">Open</button></td></tr>
+            <tr><td class="mono text-teal">ENQ-2503</td><td>28 Mar 25</td><td class="td-bold">Bharat Tiles</td><td>—</td><td>Quartz Sand</td><td>200 MT</td><td>Ceramic</td><td>LC</td><td>—</td><td><span class="badge badge-confirm">Converted</span></td><td><button class="btn btn-outline btn-sm">Open</button></td></tr>
+            <tr><td class="mono text-teal">ENQ-2504</td><td>25 Mar 25</td><td class="td-bold">GLO Industries</td><td>GLO Group</td><td>Borax</td><td>150 MT</td><td>Glass</td><td>LC</td><td>06 Apr</td><td><span class="badge badge-hold">On Hold</span></td><td><button class="btn btn-outline btn-sm">Open</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Form -->
+  <div id="epanel2" style="display:none">
+    <div class="card">
+      <div class="card-header"><div class="card-title">New Sales Enquiry Form</div><div class="text-muted fs11">Fields marked <span class="text-teal">*</span> are mandatory</div></div>
+
+      <div class="form-section">
+        <div class="form-section-title">Customer Information</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Customer Name <span class="req">*</span></label><input class="form-input" placeholder="e.g. Fenix Glass Ltd"></div>
+          <div class="form-group"><label class="form-label">Group / Parent Company</label><input class="form-input" placeholder="e.g. Fenix Group"></div>
+          <div class="form-group"><label class="form-label">Address <span class="req">*</span></label><input class="form-input" placeholder="Full address"></div>
+          <div class="form-group"><label class="form-label">Country <span class="req">*</span></label><select class="form-select"><option>India</option><option>UAE</option><option>Other</option></select></div>
+          <div class="form-group"><label class="form-label">Contact Person <span class="req">*</span></label><input class="form-input" placeholder="Name"></div>
+          <div class="form-group"><label class="form-label">Phone / WhatsApp</label><input class="form-input" placeholder="+91 …"></div>
+          <div class="form-group"><label class="form-label">Email <span class="req">*</span></label><input class="form-input" placeholder="email@company.com"></div>
+          <div class="form-group"><label class="form-label">Customer Status</label><select class="form-select"><option>Prospect</option><option>Active</option><option>Inactive</option></select></div>
+          <div class="form-group"><label class="form-label">Customer Type <span class="req">*</span></label><select class="form-select"><option>Manufacturer</option><option>Trader</option></select></div>
+          <div class="form-group"><label class="form-label">Industry <span class="req">*</span></label><select class="form-select"><option>Glass</option><option>Ceramic</option><option>Other</option></select></div>
+          <div class="form-group form-full"><label class="form-label">Nature of Business</label><input class="form-input" placeholder="e.g. Manufacturer of float glass, exports to MENA…"></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Product & Order Details</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Product Name <span class="req">*</span></label><input class="form-input" placeholder="e.g. Soda Feldspar 325 Mesh"></div>
+          <div class="form-group"><label class="form-label">Required Qty / Year (MT) <span class="req">*</span></label><input class="form-input" type="number" placeholder="500"></div>
+          <div class="form-group"><label class="form-label">Expected Delivery Date</label><input class="form-input" type="date"></div>
+          <div class="form-group"><label class="form-label">Delivery Location</label><input class="form-input" placeholder="e.g. Hyderabad, Plant 2"></div>
+          <div class="form-group"><label class="form-label">Payment Terms <span class="req">*</span></label><select class="form-select"><option>Advance</option><option>LC — Letter of Credit</option><option>60 Days Credit</option></select></div>
+          <div class="form-group"><label class="form-label">Enquiry Source</label><select class="form-select"><option>Direct Call</option><option>Referral</option><option>Exhibition</option><option>Email</option></select></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Follow-up & Tracking</div>
+        <div class="form-grid3">
+          <div class="form-group"><label class="form-label">Date of Enquiry Received <span class="req">*</span></label><input class="form-input" type="date"></div>
+          <div class="form-group"><label class="form-label">Next Follow-up Date <span class="req">*</span></label><input class="form-input" type="date"></div>
+          <div class="form-group"><label class="form-label">Follow-up Type</label><select class="form-select"><option>Call</option><option>Email</option><option>Meeting</option><option>WhatsApp</option></select></div>
+          <div class="form-group form-full"><label class="form-label">Remarks / Notes</label><textarea class="form-textarea" placeholder="Any special requirements, competitor info, pricing feedback…"></textarea></div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="switchTab('e','1')">Cancel</button>
+        <button class="btn btn-amber">Save as Draft</button>
+        <button class="btn btn-teal" onclick="alert('Enquiry ENQ-2505 saved successfully!')">Submit Enquiry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Follow-ups -->
+  <div id="epanel3" style="display:none">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Upcoming Follow-ups & Tasks</div></div>
+      <table>
+        <thead><tr><th>ENQ #</th><th>Customer</th><th>Type</th><th>Follow-up Date</th><th>Assigned To</th><th>Remarks</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td class="mono text-teal">ENQ-2501</td><td class="td-bold">Fenix Glass</td><td>📞 Call</td><td class="text-amber fw6">Today</td><td>Ravi K</td><td>Confirm LC terms</td><td><button class="btn btn-teal btn-sm">Log Update</button></td></tr>
+          <tr><td class="mono text-teal">ENQ-2502</td><td class="td-bold">Hyderabad Ceramics</td><td>📧 Email</td><td>06 Apr 25</td><td>Priya S</td><td>Share revised quote</td><td><button class="btn btn-outline btn-sm">Log Update</button></td></tr>
+          <tr><td class="mono text-teal">ENQ-2504</td><td class="td-bold">GLO Industries</td><td>🤝 Meeting</td><td>08 Apr 25</td><td>Ravi K</td><td>Review price objection</td><td><button class="btn btn-outline btn-sm">Log Update</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 4: PIPELINE (Kanban)
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-pipeline">
+  <div class="alert alert-info">📌 Drag orders across stages to update the pipeline. Click any card for details.</div>
+  <div class="pipeline">
+    <div class="stage">
+      <div class="stage-head" style="background:rgba(74,158,255,0.15);color:var(--blue)">Enquiry <span class="nav-badge" style="background:var(--blue)">3</span></div>
+      <div class="stage-body">
+        <div class="pipe-card"><div class="pipe-card-id">ENQ-2501</div><div class="pipe-card-name">Fenix Glass Ltd</div><div class="pipe-card-meta">Soda Feldspar · 500 MT</div></div>
+        <div class="pipe-card"><div class="pipe-card-id">ENQ-2504</div><div class="pipe-card-name">GLO Industries</div><div class="pipe-card-meta">Borax · 150 MT</div></div>
+        <div class="pipe-card"><div class="pipe-card-id">ENQ-2505</div><div class="pipe-card-name">Sunrise Minerals</div><div class="pipe-card-meta">Calcite · 250 MT</div></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="stage-head" style="background:rgba(245,166,35,0.15);color:var(--amber)">PI Issued <span class="nav-badge" style="background:var(--amber)">2</span></div>
+      <div class="stage-body">
+        <div class="pipe-card" style="border-color:rgba(245,166,35,0.3)"><div class="pipe-card-id">ETI-2025-039</div><div class="pipe-card-name">Hyderabad Ceramics</div><div class="pipe-card-meta">K. Feldspar · 300 MT · ₹28L</div></div>
+        <div class="pipe-card"><div class="pipe-card-id">ETI-2025-040</div><div class="pipe-card-name">Bharat Tiles</div><div class="pipe-card-meta">Quartz · 200 MT · ₹18L</div></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="stage-head" style="background:rgba(155,127,232,0.15);color:var(--purple)">Payment Rcvd <span class="nav-badge" style="background:var(--purple)">2</span></div>
+      <div class="stage-body">
+        <div class="pipe-card"><div class="pipe-card-id">ETI-2025-037</div><div class="pipe-card-name">Vizag Ceramics</div><div class="pipe-card-meta">Feldspar · 400 MT · LC</div></div>
+        <div class="pipe-card"><div class="pipe-card-id">ETI-2025-038</div><div class="pipe-card-name">KPR Glass</div><div class="pipe-card-meta">Soda Ash · 500 MT · Adv</div></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="stage-head" style="background:rgba(0,201,167,0.15);color:var(--teal)">Vendor PO <span class="nav-badge">2</span></div>
+      <div class="stage-body">
+        <div class="pipe-card"><div class="pipe-card-id">VPO-TUR-081</div><div class="pipe-card-name">Eti Maden (Turkey)</div><div class="pipe-card-meta">Borax · 500 MT</div></div>
+        <div class="pipe-card"><div class="pipe-card-id">VPO-TUR-082</div><div class="pipe-card-name">Kaltun Mineral</div><div class="pipe-card-meta">Feldspar · 400 MT</div></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="stage-head" style="background:rgba(62,207,142,0.15);color:var(--green)">In Transit <span class="nav-badge" style="background:var(--green)">2</span></div>
+      <div class="stage-body">
+        <div class="pipe-card" style="border-color:rgba(62,207,142,0.3)"><div class="pipe-card-id">ETI-ORDER-026</div><div class="pipe-card-name">MV Ege Star</div><div class="pipe-card-meta">ETA: 18 Apr · 2×20DC</div></div>
+        <div class="pipe-card"><div class="pipe-card-id">ETI-ORDER-027</div><div class="pipe-card-name">MV Bosphorus</div><div class="pipe-card-meta">ETA: 22 Apr · 1×20DC</div></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="stage-head" style="background:rgba(255,255,255,0.05);color:var(--text2)">At Port <span class="nav-badge" style="background:var(--text3)">1</span></div>
+      <div class="stage-body">
+        <div class="pipe-card"><div class="pipe-card-id">ETI-ORDER-024</div><div class="pipe-card-name">Fenix Glass</div><div class="pipe-card-meta">Customs clearance pending</div></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="stage-head" style="background:rgba(62,207,142,0.08);color:var(--green)">Delivered ✓ <span class="nav-badge" style="background:var(--green)">2</span></div>
+      <div class="stage-body">
+        <div class="pipe-card"><div class="pipe-card-id">ETI-ORDER-022</div><div class="pipe-card-name">HYD Ceramics</div><div class="pipe-card-meta">Completed 28 Mar 25</div></div>
+        <div class="pipe-card"><div class="pipe-card-id">ETI-ORDER-023</div><div class="pipe-card-name">Bharat Tiles</div><div class="pipe-card-meta">Completed 01 Apr 25</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 5: ORDER CONFIRMATION + KYC
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-orderconf">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Order Confirmation + Customer KYC</div><div class="text-muted fs11">Convert Enquiry → Order | ETI Order Number generation</div></div>
+
+    <div class="form-section">
+      <div class="form-section-title">Link to Enquiry</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Enquiry Ref # <span class="req">*</span></label><select class="form-select"><option>ENQ-2501 — Fenix Glass</option><option>ENQ-2502 — HYD Ceramics</option></select></div>
+        <div class="form-group"><label class="form-label">ETI Order Number <span class="req">*</span></label><input class="form-input" placeholder="ETI-ORDER-028" value="ETI-ORDER-028"></div>
+        <div class="form-group"><label class="form-label">Order Confirmation Date <span class="req">*</span></label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Customer PO Number</label><input class="form-input" placeholder="Customer's PO ref"></div>
+        <div class="form-group form-full"><label class="form-label">PO / Email Confirmation Upload</label><input class="form-input" type="file"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Customer KYC Documents</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">PAN Number <span class="req">*</span></label><input class="form-input" placeholder="AAACF1234Z"></div>
+        <div class="form-group"><label class="form-label">GST Number <span class="req">*</span></label><input class="form-input" placeholder="36AAACF1234Z1Z5"></div>
+        <div class="form-group"><label class="form-label">IEC Code <span class="req">*</span></label><input class="form-input" placeholder="IEC0000000001"></div>
+        <div class="form-group"><label class="form-label">Plant / Site Address</label><input class="form-input" placeholder="Plant-wise address for delivery"></div>
+        <div class="form-group"><label class="form-label">Upload PAN Copy</label><input class="form-input" type="file"></div>
+        <div class="form-group"><label class="form-label">Upload GST Certificate</label><input class="form-input" type="file"></div>
+        <div class="form-group"><label class="form-label">Upload IEC Certificate</label><input class="form-input" type="file"></div>
+        <div class="form-group"><label class="form-label">Upload KYC Form (Signed)</label><input class="form-input" type="file"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Standard Checklist Verification</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox" checked> PAN verified</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox" checked> GST Active</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox"> IEC valid</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox"> Customer not blacklisted</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox"> Pricing approved by manager</label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox"> Delivery address confirmed</label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-outline">Cancel</button>
+      <button class="btn btn-teal" onclick="alert('Order ETI-ORDER-028 confirmed. PI can now be generated.')">Confirm Order & Generate PI</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 6: PROFORMA INVOICE
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-proforma">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Proforma Invoice</div><div class="flex-ac gap8"><button class="btn btn-outline btn-sm">🖨 Print</button><button class="btn btn-teal btn-sm">📤 Send to Customer</button></div></div>
+
+    <div class="form-grid3" style="margin-bottom:20px;">
+      <div class="form-group"><label class="form-label">PI Number <span class="req">*</span></label><input class="form-input" value="ETI-2025-041" placeholder="Auto-generated"></div>
+      <div class="form-group"><label class="form-label">Date of PI Issued <span class="req">*</span></label><input class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">ETI Order # Ref</label><input class="form-input" value="ETI-ORDER-028"></div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Bill To (Customer)</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Customer Name</label><input class="form-input" value="Fenix Glass Ltd"></div>
+        <div class="form-group"><label class="form-label">GST No.</label><input class="form-input" value="36AAACF1234Z1Z5"></div>
+        <div class="form-group form-full"><label class="form-label">Billing Address</label><input class="form-input" value="Plot 45, IDA Uppal, Hyderabad – 500039"></div>
+        <div class="form-group"><label class="form-label">Delivery Location</label><input class="form-input" placeholder="Plant address"></div>
+        <div class="form-group"><label class="form-label">Country</label><input class="form-input" value="India"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Product Line Items</div>
+      <table style="margin-bottom:12px;">
+        <thead><tr><th>#</th><th>Product</th><th>Packing</th><th>Qty (MT)</th><th>Unit Price (USD)</th><th>Amount (USD)</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="td-bold">Soda Feldspar 325 Mesh</td><td>50kg Bag / Big Bag</td><td>500</td><td class="mono">$ 68.00</td><td class="mono text-teal fw6">$ 34,000.00</td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:right;font-size:12px;color:var(--text2);">
+        <div class="kpi-mini" style="justify-content:flex-end;gap:40px;"><span>Freight (CIF)</span><span class="mono fw6">$ 3,200.00</span></div>
+        <div class="kpi-mini" style="justify-content:flex-end;gap:40px;"><span>Insurance</span><span class="mono fw6">$ 350.00</span></div>
+        <div class="kpi-mini" style="justify-content:flex-end;gap:40px;border-bottom:none;"><span class="fw6 text-teal">Total (CIF Vizag)</span><span class="mono fw6 text-teal" style="font-size:15px;">$ 37,550.00</span></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Shipment Terms</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Incoterms</label><select class="form-select"><option>CIF</option><option>FOB</option><option>CFR</option></select></div>
+        <div class="form-group"><label class="form-label">Port of Loading</label><input class="form-input" value="Mersin, Turkey"></div>
+        <div class="form-group"><label class="form-label">Port of Discharge</label><input class="form-input" value="Visakhapatnam, India"></div>
+        <div class="form-group"><label class="form-label">Final Destination</label><input class="form-input" value="Hyderabad"></div>
+        <div class="form-group"><label class="form-label">Payment Terms</label><select class="form-select"><option>LC at Sight</option><option>30% Advance + 70% BL</option><option>100% Advance</option></select></div>
+        <div class="form-group"><label class="form-label">Validity</label><input class="form-input" value="15 days"></div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-outline">Save Draft</button>
+      <button class="btn btn-amber">Save & Preview</button>
+      <button class="btn btn-teal" onclick="alert('PI ETI-2025-041 sent to customer email: accounts@fenixglass.in')">Issue & Send PI</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 7: PAYMENT / LC FORM
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-payment">
+  <div class="tabs">
+    <div class="tab active" id="pt1" onclick="switchTab('p','1')">Advance Collection</div>
+    <div class="tab" id="pt2" onclick="switchTab('p','2')">LC Confirmation</div>
+  </div>
+  <div id="ppanel1">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Advance Payment Collection</div></div>
+      <div class="form-section">
+        <div class="form-section-title">Order Reference</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">PI Number <span class="req">*</span></label><select class="form-select"><option>ETI-2025-041</option><option>ETI-2025-039</option></select></div>
+          <div class="form-group"><label class="form-label">Customer Name</label><input class="form-input" value="Fenix Glass Ltd" readonly></div>
+          <div class="form-group"><label class="form-label">PI Amount (USD) <span class="req">*</span></label><input class="form-input" value="$ 37,550.00" readonly></div>
+          <div class="form-group"><label class="form-label">Payment Type</label><select class="form-select"><option>Advance (100%)</option><option>Advance (30%)</option><option>Partial</option></select></div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">Payment Receipt Details</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Amount Received (USD) <span class="req">*</span></label><input class="form-input" placeholder="37550"></div>
+          <div class="form-group"><label class="form-label">Payment Date <span class="req">*</span></label><input class="form-input" type="date"></div>
+          <div class="form-group"><label class="form-label">SWIFT / UTR Ref No. <span class="req">*</span></label><input class="form-input" placeholder="SWIFT reference"></div>
+          <div class="form-group"><label class="form-label">Bank Name</label><input class="form-input" placeholder="Bank of sender"></div>
+          <div class="form-group"><label class="form-label">Upload SWIFT Confirmation <span class="req">*</span></label><input class="form-input" type="file"></div>
+          <div class="form-group"><label class="form-label">Date of Payment/LC Confirmed</label><input class="form-input" type="date"></div>
+          <div class="form-group form-full"><label class="form-label">Remarks</label><textarea class="form-textarea" placeholder="Bank notes, partial payments, etc."></textarea></div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline">Cancel</button>
+        <button class="btn btn-teal" onclick="alert('Advance receipt recorded. Vendor PO can now be placed.')">Confirm Advance Receipt</button>
+      </div>
+    </div>
+  </div>
+  <div id="ppanel2" style="display:none">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Letter of Credit (LC) Confirmation</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">PI Number <span class="req">*</span></label><select class="form-select"><option>ETI-2025-041</option></select></div>
+        <div class="form-group"><label class="form-label">LC Number <span class="req">*</span></label><input class="form-input" placeholder="LC/2025/00345"></div>
+        <div class="form-group"><label class="form-label">LC Issue Date</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">LC Expiry Date</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Issuing Bank</label><input class="form-input" placeholder="Axis Bank, Hyderabad"></div>
+        <div class="form-group"><label class="form-label">LC Value (USD)</label><input class="form-input" placeholder="37550"></div>
+        <div class="form-group"><label class="form-label">LC SWIFT Confirmation Ref</label><input class="form-input" placeholder="MT700 / MT710"></div>
+        <div class="form-group"><label class="form-label">Date of Payment/LC Confirmed <span class="req">*</span></label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Upload LC Copy</label><input class="form-input" type="file"></div>
+        <div class="form-group"><label class="form-label">Upload LC SWIFT Confirmation</label><input class="form-input" type="file"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline">Cancel</button>
+        <button class="btn btn-teal" onclick="alert('LC ETI-2025-041 confirmed.')">Confirm LC</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 8: VENDOR PO
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-vendorpo">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Vendor Purchase Order — Turkey Supplier</div></div>
+    <div class="form-section">
+      <div class="form-section-title">Order Reference</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">ETI Order Number <span class="req">*</span></label><input class="form-input" value="ETI-ORDER-028"></div>
+        <div class="form-group"><label class="form-label">Date of Order Placed in ETI System</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Vendor PO Number <span class="req">*</span></label><input class="form-input" placeholder="VPO-TUR-083"></div>
+        <div class="form-group"><label class="form-label">Supplier Name <span class="req">*</span></label><select class="form-select"><option>Eti Maden — Turkey</option><option>Kaltun Mineral — Turkey</option><option>Madencilik A.Ş. — Turkey</option></select></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Product Details</div>
+      <table style="margin-bottom:12px;">
+        <thead><tr><th>#</th><th>Product</th><th>Packing Type</th><th>Qty (MT)</th><th>Unit Price (USD)</th><th>Total</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="td-bold">Soda Feldspar 325 Mesh</td><td>50kg Paper Bag</td><td>500</td><td class="mono">$ 52.00</td><td class="mono text-teal fw6">$ 26,000.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Shipment & Port Details</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Loading Plant <span class="req">*</span></label><input class="form-input" value="Eti Maden Plant, Bandirma, Turkey"></div>
+        <div class="form-group"><label class="form-label">Port of Loading (POL) <span class="req">*</span></label><input class="form-input" value="Mersin, Turkey"></div>
+        <div class="form-group"><label class="form-label">Port of Discharge (POD) <span class="req">*</span></label><input class="form-input" value="Visakhapatnam, India"></div>
+        <div class="form-group"><label class="form-label">Final Destination</label><input class="form-input" value="Hyderabad, India"></div>
+        <div class="form-group"><label class="form-label">Probable ETI Plant Loading Date</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Packing Type</label><select class="form-select"><option>50kg Paper Bag</option><option>Big Bag (1 MT)</option><option>Bulk</option></select></div>
+        <div class="form-group"><label class="form-label">No. of Containers (20DC)</label><input class="form-input" type="number" placeholder="2"></div>
+        <div class="form-group"><label class="form-label">FFW Agent (Destination)</label><input class="form-input" placeholder="Freight forwarding agent name"></div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline">Save Draft</button>
+      <button class="btn btn-teal" onclick="alert('Vendor PO VPO-TUR-083 issued to Eti Maden, Turkey.')">Issue Vendor PO</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 9: VENDOR PAYMENT
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-vendorpay">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Vendor Payment Form</div></div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Vendor PO Number <span class="req">*</span></label><select class="form-select"><option>VPO-TUR-083</option><option>VPO-TUR-082</option></select></div>
+      <div class="form-group"><label class="form-label">Supplier Name</label><input class="form-input" value="Eti Maden" readonly></div>
+      <div class="form-group"><label class="form-label">Payment Type <span class="req">*</span></label><select class="form-select"><option>SWIFT TT (Advance)</option><option>LC — Letter of Credit</option></select></div>
+      <div class="form-group"><label class="form-label">Date of Payment to ETI/LC Issued <span class="req">*</span></label><input class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">Amount (USD) <span class="req">*</span></label><input class="form-input" placeholder="26000"></div>
+      <div class="form-group"><label class="form-label">SWIFT Ref No.</label><input class="form-input" placeholder="SWIFT ref"></div>
+      <div class="form-group"><label class="form-label">Upload Payment Proof</label><input class="form-input" type="file"></div>
+      <div class="form-group"><label class="form-label">Remarks</label><input class="form-input" placeholder="Notes"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline">Cancel</button>
+      <button class="btn btn-teal" onclick="alert('Payment recorded for VPO-TUR-083.')">Record Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 10: LOGISTICS UPDATE
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-logistics">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Logistics & Communication Update Form</div></div>
+    <div class="form-section">
+      <div class="form-section-title">Order & Vessel Reference</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">ETI Order Number <span class="req">*</span></label><select class="form-select"><option>ETI-ORDER-028</option><option>ETI-ORDER-027</option></select></div>
+        <div class="form-group"><label class="form-label">Delivery Number</label><input class="form-input" placeholder="Delivery/BOL number from vendor"></div>
+        <div class="form-group"><label class="form-label">Current Stage <span class="req">*</span></label><select class="form-select"><option>Order Received</option><option>Evaluation</option><option>Scheduled</option><option>Planning</option><option>In Transit</option><option>At Port (POD)</option><option>Completed</option></select></div>
+        <div class="form-group"><label class="form-label">Logistics Update Date</label><input class="form-input" type="date"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Vessel & Booking Information</div>
+      <div class="form-grid3">
+        <div class="form-group"><label class="form-label">Name of Vessel</label><input class="form-input" placeholder="e.g. MV Ege Star"></div>
+        <div class="form-group"><label class="form-label">Voyage Number</label><input class="form-input" placeholder="Voyage ref"></div>
+        <div class="form-group"><label class="form-label">Booking Reference <span class="req">*</span></label><input class="form-input" placeholder="Vessel booking ref no."></div>
+        <div class="form-group"><label class="form-label">Shipping Line</label><input class="form-input" placeholder="e.g. MSC, CMA-CGM, Evergreen"></div>
+        <div class="form-group"><label class="form-label">Route</label><input class="form-input" placeholder="e.g. Mersin → Vizag via Colombo"></div>
+        <div class="form-group"><label class="form-label">Line (Service)</label><input class="form-input" placeholder="Service name"></div>
+        <div class="form-group"><label class="form-label">No. of Containers (20DC)</label><input class="form-input" type="number" placeholder="2"></div>
+        <div class="form-group"><label class="form-label">Port Name (Optional)</label><input class="form-input" placeholder="Transhipment port if any"></div>
+        <div class="form-group"><label class="form-label">Date of Booking Shared</label><input class="form-input" type="date"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Dates — ETD / ETA / Actual</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Probable Loading Date (ETI Plant)</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Cut Off Date</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">ETD POL (Expected Departure)</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">ETA POD (Expected Arrival)</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">ATD POL (Actual Departure)</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">ATA POD (Actual Arrival)</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">DORD (Delivery Order Released Date)</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Date of Vessel Shared with Customer</label><input class="form-input" type="date"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Pre-BL & Document Dates</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Date of Pre-BL Instructions Shared with VERA</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Date of Draft BL Shared by VERA</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Date of Final BL Shared</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Date of Insurance Shared</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Courier Date</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Courier Tracking Number</label><input class="form-input" placeholder="DHL / FedEx tracking no."></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Customs Clearance (POD)</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Cargo Cleared from Customs Date</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Shipment Completion Date</label><input class="form-input" type="date"></div>
+        <div class="form-group form-full"><label class="form-label">Remarks</label><textarea class="form-textarea" placeholder="Delay notes, port issues, customs hold info…"></textarea></div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline">Cancel</button>
+      <button class="btn btn-teal" onclick="alert('Logistics updated for ETI-ORDER-028.')">Save Logistics Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 11: VESSEL TRACKER
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-vessel">
+  <div class="card mb16">
+    <div class="card-header"><div class="card-title">⚓ Live Vessel Tracker — Turkey → Visakhapatnam</div></div>
+    <div class="vessel-map">
+      <div class="vessel-route"></div>
+      <div class="port-marker" style="left:9%"><div class="port-dot"></div><div class="port-label">Mersin, Turkey</div></div>
+      <div class="vessel-dot" style="left:50%"></div>
+      <div class="port-marker" style="left:65%"><div class="port-dot" style="background:var(--teal)"></div><div class="port-label" style="color:var(--teal)">Colombo</div></div>
+      <div class="port-marker" style="right:8%"><div class="port-dot"></div><div class="port-label">Vizag, India</div></div>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="kpi-mini"><span class="kpi-mini-label">🚢 MV Ege Star</span><span class="badge badge-progress">In Transit</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">ETD POL</span><span class="kpi-mini-val mono">28 Mar 2025</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">ETA POD</span><span class="kpi-mini-val mono">18 Apr 2025</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">Booking Ref</span><span class="kpi-mini-val mono text-teal">MSC-2025-8834</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">Containers</span><span class="kpi-mini-val">2 × 20DC</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">Shipping Line</span><span class="kpi-mini-val">MSC</span></div>
+      </div>
+      <div>
+        <div class="kpi-mini"><span class="kpi-mini-label">🚢 MV Bosphorus</span><span class="badge badge-new">Scheduled</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">ETD POL</span><span class="kpi-mini-val mono">05 Apr 2025</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">ETA POD</span><span class="kpi-mini-val mono">22 Apr 2025</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">Booking Ref</span><span class="kpi-mini-val mono text-amber">CMA-2025-5512</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">Containers</span><span class="kpi-mini-val">1 × 20DC</span></div>
+        <div class="kpi-mini"><span class="kpi-mini-label">Shipping Line</span><span class="kpi-mini-val">CMA-CGM</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 12: DOCUMENTS
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-docs">
+  <div class="tabs">
+    <div class="tab active" id="dt1" onclick="switchTab('d','1')">Vendor Docs</div>
+    <div class="tab" id="dt2" onclick="switchTab('d','2')">Upload Docs</div>
+    <div class="tab" id="dt3" onclick="switchTab('d','3')">Share with Customer</div>
+  </div>
+  <div id="dpanel1">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Document Checklist — ETI-ORDER-028</div><select class="form-select" style="width:200px;padding:6px 10px;font-size:12px;"><option>ETI-ORDER-028</option><option>ETI-ORDER-027</option></select></div>
+      <table>
+        <thead><tr><th>Document</th><th>Required</th><th>Received Date</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td class="td-bold">Commercial Invoice</td><td>Turkey Supplier</td><td>01 Apr 25</td><td><span class="badge badge-done">✓ Uploaded</span></td><td><button class="btn btn-outline btn-sm">View</button></td></tr>
+          <tr><td class="td-bold">Packing List</td><td>Turkey Supplier</td><td>01 Apr 25</td><td><span class="badge badge-done">✓ Uploaded</span></td><td><button class="btn btn-outline btn-sm">View</button></td></tr>
+          <tr><td class="td-bold">Bill of Lading (Draft)</td><td>Shipping Line</td><td>03 Apr 25</td><td><span class="badge badge-progress">Draft</span></td><td><button class="btn btn-amber btn-sm">Review</button></td></tr>
+          <tr><td class="td-bold">Bill of Lading (Final)</td><td>Shipping Line</td><td>—</td><td><span class="badge badge-hold">Awaited</span></td><td><button class="btn btn-outline btn-sm" disabled>—</button></td></tr>
+          <tr><td class="td-bold">Certificate of Origin</td><td>Chamber of Commerce</td><td>02 Apr 25</td><td><span class="badge badge-done">✓ Uploaded</span></td><td><button class="btn btn-outline btn-sm">View</button></td></tr>
+          <tr><td class="td-bold">Certificate of Analysis (COA)</td><td>Lab</td><td>—</td><td><span class="badge badge-hold">Awaited</span></td><td><button class="btn btn-outline btn-sm" disabled>—</button></td></tr>
+          <tr><td class="td-bold">Certificate of Quality (COQ)</td><td>Lab</td><td>—</td><td><span class="badge badge-hold">Awaited</span></td><td><button class="btn btn-outline btn-sm" disabled>—</button></td></tr>
+          <tr><td class="td-bold">Product Specification Certificate</td><td>Supplier</td><td>01 Apr 25</td><td><span class="badge badge-done">✓ Uploaded</span></td><td><button class="btn btn-outline btn-sm">View</button></td></tr>
+          <tr><td class="td-bold">Insurance Policy</td><td>Insurance Co.</td><td>—</td><td><span class="badge badge-progress">Pending</span></td><td><button class="btn btn-outline btn-sm">Upload</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div id="dpanel2" style="display:none">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Upload Documents</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Order Ref</label><select class="form-select"><option>ETI-ORDER-028</option></select></div>
+        <div class="form-group"><label class="form-label">Document Type <span class="req">*</span></label><select class="form-select"><option>Commercial Invoice</option><option>Packing List</option><option>Bill of Lading</option><option>Certificate of Origin</option><option>COA</option><option>COQ</option><option>Product Spec</option><option>Insurance</option></select></div>
+        <div class="form-group"><label class="form-label">Document Date</label><input class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Version</label><select class="form-select"><option>Draft</option><option>Final</option></select></div>
+        <div class="form-group form-full"><label class="form-label">Upload File <span class="req">*</span></label><input class="form-input" type="file"></div>
+        <div class="form-group form-full"><label class="form-label">Remarks</label><textarea class="form-textarea" placeholder="Notes about this document…"></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-teal" onclick="alert('Document uploaded successfully.')">Upload Document</button>
+      </div>
+    </div>
+  </div>
+  <div id="dpanel3" style="display:none">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Share Shipping Documents with Final Buyer</div></div>
+      <div class="form-group mb16"><label class="form-label">Order Ref</label><select class="form-select" style="max-width:300px;"><option>ETI-ORDER-028 — Fenix Glass</option></select></div>
+      <div class="alert alert-warn">⚠ Only share final/approved documents. Ensure BL is original before sharing.</div>
+      <table>
+        <thead><tr><th>Document</th><th>Version</th><th>Status</th><th>Share?</th></tr></thead>
+        <tbody>
+          <tr><td>Commercial Invoice</td><td>Final</td><td><span class="badge badge-done">Ready</span></td><td><input type="checkbox" checked></td></tr>
+          <tr><td>Packing List</td><td>Final</td><td><span class="badge badge-done">Ready</span></td><td><input type="checkbox" checked></td></tr>
+          <tr><td>Bill of Lading</td><td>Final</td><td><span class="badge badge-hold">Awaited</span></td><td><input type="checkbox" disabled></td></tr>
+          <tr><td>Certificate of Origin</td><td>Final</td><td><span class="badge badge-done">Ready</span></td><td><input type="checkbox" checked></td></tr>
+          <tr><td>COA</td><td>Final</td><td><span class="badge badge-hold">Awaited</span></td><td><input type="checkbox" disabled></td></tr>
+          <tr><td>COQ</td><td>Final</td><td><span class="badge badge-hold">Awaited</span></td><td><input type="checkbox" disabled></td></tr>
+          <tr><td>Product Specification</td><td>Final</td><td><span class="badge badge-done">Ready</span></td><td><input type="checkbox" checked></td></tr>
+        </tbody>
+      </table>
+      <div class="form-group mt12"><label class="form-label">Date of Docs Shared with Final Buyer</label><input class="form-input" type="date" style="max-width:220px;"></div>
+      <div class="form-actions">
+        <button class="btn btn-teal" onclick="alert('Selected documents shared with Fenix Glass Ltd by email.')">📤 Send Selected Docs</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 13: COMMERCIAL INVOICE
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-comdocs">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Commercial Invoice — Final</div><div class="flex-ac gap8"><button class="btn btn-outline btn-sm">🖨 Print</button><button class="btn btn-teal btn-sm">📤 Export PDF</button></div></div>
+    <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;font-size:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+        <div><div style="font-size:20px;font-weight:700;color:var(--teal);font-family:'Playfair Display',serif;">TradeFlow ETI Minerals</div><div style="color:var(--text3);margin-top:4px;">Hyderabad, Telangana | IEC: AAACF1234Z</div></div>
+        <div style="text-align:right;"><div style="font-size:14px;font-weight:700;color:var(--text);">COMMERCIAL INVOICE</div><div class="mono text-teal" style="font-size:13px;">CI-ETI-2025-028</div><div style="color:var(--text3)">Date: 01 Apr 2025</div></div>
+      </div>
+      <div class="grid2" style="margin-bottom:16px;">
+        <div><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Exporter / Seller</div><div class="fw6">ETI Minerals Pvt Ltd</div><div style="color:var(--text2);">Plot 10, Road 2, Banjara Hills<br>Hyderabad - 500034, India<br>GST: 36AAACF1234Z1Z5</div></div>
+        <div><div style="font-size:10px;color:var(--text3);text-transform:uppercase;margin-bottom:6px;">Consignee / Buyer</div><div class="fw6">Fenix Glass Ltd</div><div style="color:var(--text2);">Plot 45, IDA Uppal<br>Hyderabad - 500039, India<br>IEC: 0909000001</div></div>
+      </div>
+      <table style="margin-bottom:16px;">
+        <thead><tr><th>Description of Goods</th><th>HSN</th><th>Qty (MT)</th><th>Unit Price</th><th>Amount (USD)</th></tr></thead>
+        <tbody>
+          <tr><td class="td-bold">Soda Feldspar 325 Mesh, Packed in 50 kg paper bags</td><td>2529.10</td><td>500</td><td class="mono">$ 68.00</td><td class="mono text-teal fw6">$ 34,000.00</td></tr>
+        </tbody>
+      </table>
+      <div style="text-align:right;font-size:12px;border-top:1px solid var(--border);padding-top:12px;">
+        <div class="kpi-mini" style="justify-content:flex-end;gap:60px;"><span>Freight</span><span class="mono">$ 3,200.00</span></div>
+        <div class="kpi-mini" style="justify-content:flex-end;gap:60px;"><span>Insurance</span><span class="mono">$ 350.00</span></div>
+        <div class="kpi-mini" style="justify-content:flex-end;gap:60px;border:none;"><span class="fw6">TOTAL CIF Visakhapatnam</span><span class="mono fw6 text-teal" style="font-size:14px;">$ 37,550.00</span></div>
+      </div>
+      <div class="grid2" style="margin-top:16px;font-size:11px;color:var(--text2);">
+        <div><span class="text-muted">Port of Loading:</span> Mersin, Turkey<br><span class="text-muted">Port of Discharge:</span> Visakhapatnam<br><span class="text-muted">Vessel:</span> MV Ege Star</div>
+        <div><span class="text-muted">BL No.:</span> MSCU8834001<br><span class="text-muted">Payment Terms:</span> LC at Sight<br><span class="text-muted">Origin:</span> Republic of Turkey</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 14: MIS REPORTS
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-reports">
+  <div class="grid2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Sales Enquiry Report</div><button class="btn btn-outline btn-sm">Export</button></div>
+      <div class="kpi-mini"><span>Total Enquiries (Apr 25)</span><span class="kpi-mini-val mono">24</span></div>
+      <div class="kpi-mini"><span>Converted to Orders</span><span class="kpi-mini-val mono text-green">9 (37.5%)</span></div>
+      <div class="kpi-mini"><span>Pending Follow-up</span><span class="kpi-mini-val mono text-amber">8</span></div>
+      <div class="kpi-mini"><span>Rejected</span><span class="kpi-mini-val mono text-red">4</span></div>
+      <div class="kpi-mini" style="border:none;"><span>In Progress</span><span class="kpi-mini-val mono text-blue">3</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🚢 Vessel Information</div><button class="btn btn-outline btn-sm">Export</button></div>
+      <table>
+        <thead><tr><th>Vessel</th><th>ETD</th><th>ETA</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="td-bold">MV Ege Star</td><td>28 Mar</td><td>18 Apr</td><td><span class="badge badge-progress">Transit</span></td></tr>
+          <tr><td class="td-bold">MV Bosphorus</td><td>05 Apr</td><td>22 Apr</td><td><span class="badge badge-new">Sched.</span></td></tr>
+          <tr><td class="td-bold">MV Marmara</td><td>12 Mar</td><td>01 Apr</td><td><span class="badge badge-done">Arrived</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="report-card">
+    <div class="report-head"><div class="report-title">📦 Customer-wise Committed Qty vs Actuals (MT)</div><button class="btn btn-outline btn-sm">Export CSV</button></div>
+    <div class="report-body">
+      <table>
+        <thead><tr><th>Customer</th><th>Product</th><th>Committed Qty</th><th>Shipped Qty</th><th>Balance</th><th>%</th></tr></thead>
+        <tbody>
+          <tr><td class="td-bold">Fenix Glass Ltd</td><td>Soda Feldspar</td><td>1200 MT</td><td class="text-green fw6">800 MT</td><td class="text-amber">400 MT</td><td><div class="progress-wrap"><div class="progress-label"><span></span><span>67%</span></div><div class="progress-bar"><div class="progress-fill" style="width:67%;background:var(--teal)"></div></div></div></td></tr>
+          <tr><td class="td-bold">HYD Ceramics</td><td>K. Feldspar</td><td>900 MT</td><td class="text-green fw6">900 MT</td><td class="text-green">0 MT</td><td><div class="progress-wrap"><div class="progress-label"><span></span><span>100%</span></div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--green)"></div></div></div></td></tr>
+          <tr><td class="td-bold">Bharat Tiles</td><td>Quartz Sand</td><td>600 MT</td><td class="text-green fw6">200 MT</td><td class="text-red">400 MT</td><td><div class="progress-wrap"><div class="progress-label"><span></span><span>33%</span></div><div class="progress-bar"><div class="progress-fill" style="width:33%;background:var(--amber)"></div></div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔴 Enquiry Rejection Report</div></div>
+      <table>
+        <thead><tr><th>ENQ #</th><th>Customer</th><th>Rejection Reason</th><th>Date</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">ENQ-2499</td><td>Vista Tiles</td><td>Price too high</td><td>25 Mar 25</td></tr>
+          <tr><td class="mono">ENQ-2496</td><td>Decora Ltd</td><td>Payment terms mismatch</td><td>20 Mar 25</td></tr>
+          <tr><td class="mono">ENQ-2490</td><td>Sunrise Cer.</td><td>Product spec mismatch</td><td>12 Mar 25</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📈 Monthly Enquiry Trend</div></div>
+      <div class="bar-chart">
+        <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="bar" style="height:55%;background:linear-gradient(0deg,var(--teal),var(--blue))"></div><div class="bar-label">Jan</div></div>
+        <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="bar" style="height:75%;background:linear-gradient(0deg,var(--teal),var(--blue))"></div><div class="bar-label">Feb</div></div>
+        <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="bar" style="height:60%;background:linear-gradient(0deg,var(--teal),var(--blue))"></div><div class="bar-label">Mar</div></div>
+        <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="bar" style="height:90%;background:linear-gradient(0deg,var(--amber),#f77f00)"></div><div class="bar-label">Apr</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 15: AUDIT
+══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-audit">
+  <div class="alert alert-warn">🔍 Audit module — review compliance, document gaps, and approval trails.</div>
+  <div class="grid3">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Sales Audit</div></div>
+      <div class="kpi-mini"><span>Enquiries without follow-up</span><span class="kpi-mini-val text-red">3</span></div>
+      <div class="kpi-mini"><span>KYC incomplete orders</span><span class="kpi-mini-val text-amber">1</span></div>
+      <div class="kpi-mini"><span>Quotes without approval</span><span class="kpi-mini-val text-red">2</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Finance Audit</div></div>
+      <div class="kpi-mini"><span>Advance not confirmed</span><span class="kpi-mini-val text-amber">1</span></div>
+      <div class="kpi-mini"><span>LC terms mismatches</span><span class="kpi-mini-val text-red">0</span></div>
+      <div class="kpi-mini"><span>Vendor payment delays</span><span class="kpi-mini-val text-amber">1</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Documentation Audit</div></div>
+      <div class="kpi-mini"><span>Missing BL (final)</span><span class="kpi-mini-val text-red">2</span></div>
+      <div class="kpi-mini"><span>COA not uploaded</span><span class="kpi-mini-val text-amber">3</span></div>
+      <div class="kpi-mini"><span>Insurance not collected</span><span class="kpi-mini-val text-red">1</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Audit Trail Log</div></div>
+    <table>
+      <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Order #</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="mono text-muted">03 Apr 25 10:42</td><td>Ravi K</td><td>PI ETI-2025-041 issued</td><td>ETI-ORDER-028</td><td><span class="badge badge-done">Logged</span></td></tr>
+        <tr><td class="mono text-muted">03 Apr 25 09:15</td><td>Priya S</td><td>Draft BL uploaded</td><td>ETI-ORDER-028</td><td><span class="badge badge-done">Logged</span></td></tr>
+        <tr><td class="mono text-muted">02 Apr 25 16:00</td><td>Admin</td><td>KYC approved — Fenix Glass</td><td>ETI-ORDER-028</td><td><span class="badge badge-done">Logged</span></td></tr>
+        <tr><td class="mono text-muted">01 Apr 25 11:30</td><td>Ravi K</td><td>Vendor PO VPO-TUR-083 placed</td><td>ETI-ORDER-028</td><td><span class="badge badge-done">Logged</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- end .main -->
+
+<script>
+const titles = {
+  dashboard:'Dashboard',workflow:'Process Flow',enquiry:'Sales Enquiry',pipeline:'Order Pipeline',
+  orderconf:'Order Confirmation',proforma:'Proforma Invoice',payment:'Payment / LC',
+  vendorpo:'Vendor Purchase Order',vendorpay:'Vendor Payment',logistics:'Logistics Update',
+  vessel:'Vessel Tracker',docs:'Document Management',comdocs:'Commercial Invoice',
+  reports:'MIS Reports',audit:'Audit'
+};
+const crumbs = {
+  dashboard:'TradeFlow / Overview',workflow:'TradeFlow / Process Flow',
+  enquiry:'Sales / Enquiry',pipeline:'Sales / Pipeline',
+  orderconf:'Orders / Confirmation',proforma:'Orders / Proforma Invoice',payment:'Orders / Payment & LC',
+  vendorpo:'Procurement / Vendor PO',vendorpay:'Procurement / Vendor Payment',
+  logistics:'Logistics / Update',vessel:'Logistics / Vessel Tracker',
+  docs:'Documents / Repository',comdocs:'Documents / Commercial Invoice',
+  reports:'Reports / MIS',audit:'Reports / Audit'
+};
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('active');
+  });
+  document.getElementById('topTitle').textContent=titles[id]||id;
+  document.getElementById('topCrumb').textContent=crumbs[id]||'';
+}
+
+function switchTab(group, num) {
+  if(group==='e'){
+    ['1','2','3'].forEach(n=>{
+      document.getElementById('et'+n).classList.toggle('active',n===num);
+      document.getElementById('epanel'+n).style.display=n===num?'block':'none';
+    });
+  } else if(group==='p'){
+    ['1','2'].forEach(n=>{
+      document.getElementById('pt'+n).classList.toggle('active',n===num);
+      document.getElementById('ppanel'+n).style.display=n===num?'block':'none';
+    });
+  } else if(group==='d'){
+    ['1','2','3'].forEach(n=>{
+      document.getElementById('dt'+n).classList.toggle('active',n===num);
+      document.getElementById('dpanel'+n).style.display=n===num?'block':'none';
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+services:
+  raremines-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: raremines-ui
+    ports:
+      - "8080:80"
+    restart: unless-stopped
