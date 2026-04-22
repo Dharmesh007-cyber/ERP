@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -26,7 +26,7 @@ import { useProductPricingStore } from "../store/product-pricing-store";
 import { useProformaInvoiceStore } from "../store/proforma-invoice-store";
 import { useQuoteStore } from "../store/quote-store";
 import { useSalesOrderStore } from "../store/order-store";
-import type { SalesOrderActivity, SalesOrderComplianceStatus, TimelineEvent } from "../types/domain";
+import type { SalesOrderActivity, SalesOrderComplianceStatus, SalesOrderKycChecklist, TimelineEvent } from "../types/domain";
 
 type OrderTab = "overview" | "approvals" | "risk" | "activity";
 
@@ -59,6 +59,53 @@ function orderActivityToTimeline(activity: SalesOrderActivity, users: { id: stri
     timestamp: activity.timestamp,
     actor: users.find((user) => user.id === activity.actorId)?.name ?? "System",
     visibleTo: ["sales_manager", "sales_head", "finance_team", "operations_team", "admin"],
+  };
+}
+
+const emptyKycChecklist = (): SalesOrderKycChecklist => ({
+  panVerified: false,
+  gstActive: false,
+  iecValid: false,
+  customerNotBlacklisted: false,
+  pricingApproved: false,
+  deliveryAddressConfirmed: false,
+});
+
+function buildKycDraft(order: {
+  kycProfile?: {
+    enquiryReference?: string;
+    confirmationDate?: string;
+    customerPoNumber?: string;
+    panNumber?: string;
+    gstNumber?: string;
+    iecCode?: string;
+    siteAddress?: string;
+    documents?: {
+      poConfirmationFile?: string;
+      panCopyFile?: string;
+      gstCertificateFile?: string;
+      iecCertificateFile?: string;
+      signedKycFormFile?: string;
+    };
+    checklist?: SalesOrderKycChecklist;
+  };
+} | undefined) {
+  return {
+    enquiryReference: order?.kycProfile?.enquiryReference ?? "",
+    confirmationDate: order?.kycProfile?.confirmationDate ?? "",
+    customerPoNumber: order?.kycProfile?.customerPoNumber ?? "",
+    panNumber: order?.kycProfile?.panNumber ?? "",
+    gstNumber: order?.kycProfile?.gstNumber ?? "",
+    iecCode: order?.kycProfile?.iecCode ?? "",
+    siteAddress: order?.kycProfile?.siteAddress ?? "",
+    documents: {
+      poConfirmationFile: order?.kycProfile?.documents?.poConfirmationFile ?? "",
+      panCopyFile: order?.kycProfile?.documents?.panCopyFile ?? "",
+      gstCertificateFile: order?.kycProfile?.documents?.gstCertificateFile ?? "",
+      iecCertificateFile: order?.kycProfile?.documents?.iecCertificateFile ?? "",
+      signedKycFormFile: order?.kycProfile?.documents?.signedKycFormFile ?? "",
+    },
+    checklist: order?.kycProfile?.checklist ?? emptyKycChecklist(),
   };
 }
 
@@ -110,6 +157,11 @@ export function OrderDetailPage() {
   const orderRule = useAdminStore((state) =>
     state.approvalRules.find((rule) => rule.appliesTo === "Sales Orders" && rule.status === "Active"),
   );
+  const [kycDraft, setKycDraft] = useState(() => buildKycDraft(order));
+
+  useEffect(() => {
+    setKycDraft(buildKycDraft(order));
+  }, [order?.id]);
 
   const timelineEvents = useMemo(
     () => {
@@ -147,6 +199,7 @@ export function OrderDetailPage() {
   const canApproveFinance = (currentRole === "finance_team" || currentRole === "admin") && financeStep?.status === "Pending";
   const blockers = salesOrderReleaseBlockers(order, payment);
   const canRelease = order.status === "Approved";
+  const kycChecksDone = Object.values(order.kycProfile?.checklist ?? emptyKycChecklist()).filter(Boolean).length;
 
   const runPrimaryWorkflowAction = () => {
     if (canApproveSales) {
@@ -285,6 +338,14 @@ export function OrderDetailPage() {
                   { label: "Customer", value: customer?.displayName ?? "N/A" },
                   { label: "Status", value: order.status },
                   { label: "Compliance", value: order.complianceStatus },
+                  { label: "KYC Checklist", value: `${kycChecksDone}/${Object.keys(emptyKycChecklist()).length}` },
+                  {
+                    label: "PAN / GST / IEC",
+                    value:
+                      order.kycProfile?.panNumber && order.kycProfile?.gstNumber && order.kycProfile?.iecCode
+                        ? "Provided"
+                        : "Missing",
+                  },
                   { label: "Tax Amount", value: `${order.currency} ${order.taxAmount.toLocaleString()}` },
                   { label: "Released At", value: order.releasedAt ?? "Not released" },
                 ]}
@@ -364,6 +425,197 @@ export function OrderDetailPage() {
           {activeTab === "risk" ? (
             <section className="space-y-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
               <h2 className="text-base font-semibold text-slate-900">Risk & Compliance</h2>
+              <section className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-800">Order Intake & KYC</h3>
+                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600">
+                    {Object.values(kycDraft.checklist).filter(Boolean).length}/{Object.keys(kycDraft.checklist).length}
+                  </span>
+                </div>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Enquiry Reference</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.enquiryReference}
+                      onChange={(event) => setKycDraft((prev) => ({ ...prev, enquiryReference: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Confirmation Date</span>
+                    <input
+                      type="date"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.confirmationDate}
+                      onChange={(event) => setKycDraft((prev) => ({ ...prev, confirmationDate: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Customer PO Number</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.customerPoNumber}
+                      onChange={(event) => setKycDraft((prev) => ({ ...prev, customerPoNumber: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Delivery Site Address</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.siteAddress}
+                      onChange={(event) => setKycDraft((prev) => ({ ...prev, siteAddress: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">PAN Number</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.panNumber}
+                      onChange={(event) => setKycDraft((prev) => ({ ...prev, panNumber: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">GST Number</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.gstNumber}
+                      onChange={(event) => setKycDraft((prev) => ({ ...prev, gstNumber: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">IEC Code</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.iecCode}
+                      onChange={(event) => setKycDraft((prev) => ({ ...prev, iecCode: event.target.value }))}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">PO Confirmation File</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.documents.poConfirmationFile}
+                      onChange={(event) =>
+                        setKycDraft((prev) => ({
+                          ...prev,
+                          documents: { ...prev.documents, poConfirmationFile: event.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">PAN Copy</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.documents.panCopyFile}
+                      onChange={(event) =>
+                        setKycDraft((prev) => ({
+                          ...prev,
+                          documents: { ...prev.documents, panCopyFile: event.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">GST Certificate</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.documents.gstCertificateFile}
+                      onChange={(event) =>
+                        setKycDraft((prev) => ({
+                          ...prev,
+                          documents: { ...prev.documents, gstCertificateFile: event.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">IEC Certificate</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.documents.iecCertificateFile}
+                      onChange={(event) =>
+                        setKycDraft((prev) => ({
+                          ...prev,
+                          documents: { ...prev.documents, iecCertificateFile: event.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Signed KYC Form</span>
+                    <input
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={kycDraft.documents.signedKycFormFile}
+                      onChange={(event) =>
+                        setKycDraft((prev) => ({
+                          ...prev,
+                          documents: { ...prev.documents, signedKycFormFile: event.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {([
+                    { key: "panVerified", label: "PAN verified" },
+                    { key: "gstActive", label: "GST active" },
+                    { key: "iecValid", label: "IEC valid" },
+                    { key: "customerNotBlacklisted", label: "Customer not blacklisted" },
+                    { key: "pricingApproved", label: "Pricing approved" },
+                    { key: "deliveryAddressConfirmed", label: "Delivery address confirmed" },
+                  ] as const).map((item) => (
+                    <label key={item.key} className="flex items-center gap-2 text-sm text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={kycDraft.checklist[item.key]}
+                        onChange={(event) =>
+                          setKycDraft((prev) => ({
+                            ...prev,
+                            checklist: {
+                              ...prev.checklist,
+                              [item.key]: event.target.checked,
+                            },
+                          }))
+                        }
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="mt-3">
+                  <button
+                    className={secondaryButtonClass}
+                    onClick={() => {
+                      updateSalesOrder(order.id, {
+                        kycProfile: {
+                          enquiryReference: kycDraft.enquiryReference || undefined,
+                          confirmationDate: kycDraft.confirmationDate || undefined,
+                          customerPoNumber: kycDraft.customerPoNumber || undefined,
+                          panNumber: kycDraft.panNumber || undefined,
+                          gstNumber: kycDraft.gstNumber || undefined,
+                          iecCode: kycDraft.iecCode || undefined,
+                          siteAddress: kycDraft.siteAddress || undefined,
+                          documents: {
+                            poConfirmationFile: kycDraft.documents.poConfirmationFile || undefined,
+                            panCopyFile: kycDraft.documents.panCopyFile || undefined,
+                            gstCertificateFile: kycDraft.documents.gstCertificateFile || undefined,
+                            iecCertificateFile: kycDraft.documents.iecCertificateFile || undefined,
+                            signedKycFormFile: kycDraft.documents.signedKycFormFile || undefined,
+                          },
+                          checklist: { ...kycDraft.checklist },
+                        },
+                      });
+                      setMessage("Order intake and KYC details saved.");
+                    }}
+                  >
+                    Save KYC Details
+                  </button>
+                </div>
+              </section>
+
               <div className="space-y-2">
                 {order.riskFlags.map((flag) => (
                   <div key={flag} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm">
@@ -436,6 +688,7 @@ export function OrderDetailPage() {
             <p className="font-medium text-slate-900">Linked PI: {pi?.piNo ?? "N/A"}</p>
             <p className="text-slate-700">Linked Payment: {payment?.paymentRef ?? "N/A"}</p>
             <p className="text-slate-700">Compliance: {order.complianceStatus}</p>
+            <p className="text-slate-700">KYC Checks: {kycChecksDone}/{Object.keys(emptyKycChecklist()).length}</p>
             <p className="text-slate-700">Open Risks: {order.riskFlags.length}</p>
           </div>
           <div className="border-t border-slate-200 pt-3">

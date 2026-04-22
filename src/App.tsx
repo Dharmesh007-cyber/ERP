@@ -13,6 +13,7 @@ import { AcknowledgementsPage } from "./pages/AcknowledgementsPage";
 import { AdminPage } from "./pages/AdminPage";
 import { ArchiveItemDetailPage } from "./pages/ArchiveItemDetailPage";
 import { ArchivePage } from "./pages/ArchivePage";
+import { CommercialInvoiceDetailPage, CommercialInvoicesPage } from "./pages/CommercialInvoicePages";
 import { CustomerDetailPage } from "./pages/CustomerDetailPage";
 import { CustomersPage } from "./pages/CustomersPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -27,6 +28,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { OrderBuilderPage } from "./pages/OrderBuilderPage";
 import { OrderDetailPage } from "./pages/OrderDetailPage";
 import { OrdersPage } from "./pages/OrdersPage";
+import { DocumentationAuditPage, FinanceAuditPage, SalesAuditPage } from "./pages/AuditPages";
 import { PaymentDetailPage } from "./pages/PaymentDetailPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { PIBuilderPage } from "./pages/PIBuilderPage";
@@ -38,12 +40,26 @@ import { ProductCatalogPage } from "./pages/ProductCatalogPage";
 import { QuoteBuilderPage } from "./pages/QuoteBuilderPage";
 import { QuoteDetailPage } from "./pages/QuoteDetailPage";
 import { QuotesPage } from "./pages/QuotesPage";
+import {
+  EnquiryRejectionsReportPage,
+  EnquiryReportPage,
+  EnquiryTrendReportPage,
+  VesselReportPage,
+} from "./pages/ReportParityPages";
 import { ReportsPage } from "./pages/ReportsPage";
 import { ShipmentBuilderPage } from "./pages/ShipmentBuilderPage";
 import { ShipmentDetailPage } from "./pages/ShipmentDetailPage";
 import { ShipmentDocumentPackPage } from "./pages/ShipmentDocumentPackPage";
 import { ShipmentsPage } from "./pages/ShipmentsPage";
 import { CustomerSalesHistoryPage } from "./pages/CustomerSalesHistoryPage";
+import { VendorPOBuilderPage, VendorPODetailPage, VendorPOPage } from "./pages/VendorPOPages";
+import {
+  VendorPaymentBuilderPage,
+  VendorPaymentDetailPage,
+  VendorPaymentsPage,
+} from "./pages/VendorPaymentPages";
+import { VesselTrackerPage } from "./pages/VesselTrackerPage";
+import { WorkflowPage } from "./pages/WorkflowPage";
 
 function AccessDeniedPage({ route }: { route: AppRoute }) {
   const currentRole = useDemoStore((state) => state.currentRole);
@@ -74,6 +90,10 @@ function RouteGate({ route }: { route: AppRoute }) {
 
   if (route.path === "/approvals") {
     return <ApprovalsPage />;
+  }
+
+  if (route.path === "/workflow") {
+    return <WorkflowPage />;
   }
 
   if (route.path === "/crm/customers") {
@@ -160,6 +180,30 @@ function RouteGate({ route }: { route: AppRoute }) {
     return <OrderDetailPage />;
   }
 
+  if (route.path === "/vendor-po") {
+    return <VendorPOPage />;
+  }
+
+  if (route.path === "/vendor-po/new") {
+    return <VendorPOBuilderPage />;
+  }
+
+  if (route.path === "/vendor-po/:vendorPoId") {
+    return <VendorPODetailPage />;
+  }
+
+  if (route.path === "/vendor-payments") {
+    return <VendorPaymentsPage />;
+  }
+
+  if (route.path === "/vendor-payments/new") {
+    return <VendorPaymentBuilderPage />;
+  }
+
+  if (route.path === "/vendor-payments/:vendorPaymentId") {
+    return <VendorPaymentDetailPage />;
+  }
+
   if (route.path === "/fulfilment") {
     return <FulfilmentQueuePage />;
   }
@@ -180,12 +224,24 @@ function RouteGate({ route }: { route: AppRoute }) {
     return <ShipmentDetailPage />;
   }
 
+  if (route.path === "/vessel-tracker") {
+    return <VesselTrackerPage />;
+  }
+
   if (route.path === "/documents") {
     return <DocumentsPage />;
   }
 
   if (route.path === "/documents/:shipmentId") {
     return <ShipmentDocumentPackPage />;
+  }
+
+  if (route.path === "/commercial-invoices") {
+    return <CommercialInvoicesPage />;
+  }
+
+  if (route.path === "/commercial-invoices/:invoiceId") {
+    return <CommercialInvoiceDetailPage />;
   }
 
   if (route.path === "/archive") {
@@ -196,12 +252,40 @@ function RouteGate({ route }: { route: AppRoute }) {
     return <ArchiveItemDetailPage />;
   }
 
+  if (route.path === "/audit/sales") {
+    return <SalesAuditPage />;
+  }
+
+  if (route.path === "/audit/finance") {
+    return <FinanceAuditPage />;
+  }
+
+  if (route.path === "/audit/documentation") {
+    return <DocumentationAuditPage />;
+  }
+
   if (route.path === "/reports") {
     return <ReportsPage />;
   }
 
   if (route.path === "/reports/customer-history") {
     return <CustomerSalesHistoryPage />;
+  }
+
+  if (route.path === "/reports/enquiries") {
+    return <EnquiryReportPage />;
+  }
+
+  if (route.path === "/reports/vessels") {
+    return <VesselReportPage />;
+  }
+
+  if (route.path === "/reports/enquiry-rejections") {
+    return <EnquiryRejectionsReportPage />;
+  }
+
+  if (route.path === "/reports/enquiry-trend") {
+    return <EnquiryTrendReportPage />;
   }
 
   if (route.path === "/admin") {

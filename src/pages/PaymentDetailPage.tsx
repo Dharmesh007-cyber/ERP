@@ -38,6 +38,12 @@ function actorIdForRole(role: string, users: { id: string; role: string }[]) {
   return users.find((user) => user.role === role)?.id ?? users[0]?.id ?? "usr-fin-01";
 }
 
+const todayString = () => new Date().toISOString().slice(0, 10);
+
+function isLCInstrument(instrument: PaymentInstrumentType) {
+  return instrument.includes("LC") || instrument === "SBLC";
+}
+
 function paymentActivityToTimeline(activity: PaymentActivity, users: { id: string; name: string }[]): TimelineEvent {
   return {
     id: activity.id,
@@ -111,8 +117,23 @@ export function PaymentDetailPage() {
 
   const [editForm, setEditForm] = useState({
     instrumentType: payment?.instrumentType ?? ("TT/SWIFT" as PaymentInstrumentType),
+    paymentCategory:
+      payment?.settlementDetails?.paymentCategory ?? ("Advance (100%)" as "Advance (100%)" | "Advance (30%)" | "Partial" | "LC"),
     amount: payment?.amount ?? 0,
     fxRate: payment?.fxRate ?? 1,
+    receiptDate: payment?.settlementDetails?.receiptDate ?? todayString(),
+    confirmationDate: payment?.settlementDetails?.confirmationDate ?? todayString(),
+    swiftOrUtrRef: payment?.settlementDetails?.swiftOrUtrRef ?? "",
+    bankName: payment?.settlementDetails?.bankName ?? "",
+    receiptProofFile: payment?.settlementDetails?.receiptProofFile ?? "",
+    remarks: payment?.settlementDetails?.remarks ?? "",
+    lcNumber: payment?.settlementDetails?.lcNumber ?? "",
+    lcIssueDate: payment?.settlementDetails?.lcIssueDate ?? todayString(),
+    lcExpiryDate: payment?.settlementDetails?.lcExpiryDate ?? "",
+    lcValue: payment?.settlementDetails?.lcValue ? String(payment.settlementDetails.lcValue) : "",
+    lcSwiftRef: payment?.settlementDetails?.lcSwiftRef ?? "",
+    lcCopyFile: payment?.settlementDetails?.lcCopyFile ?? "",
+    lcSwiftCopyFile: payment?.settlementDetails?.lcSwiftCopyFile ?? "",
   });
 
   const pi = payment ? proformaInvoices.find((item) => item.id === payment.piId) : undefined;
@@ -160,6 +181,8 @@ export function PaymentDetailPage() {
 
   const canApprovePartial = (currentRole === "finance_team" || currentRole === "admin") && payment.approvalRequired;
   const canReconcile = !payment.approvalRequired && payment.reconciliationStatus !== "Reconciled";
+  const paymentLcMode = isLCInstrument(payment.instrumentType) || payment.settlementDetails?.paymentCategory === "LC";
+  const editFormLcMode = isLCInstrument(editForm.instrumentType) || editForm.paymentCategory === "LC";
 
   const runPrimaryWorkflowAction = () => {
     if (canApprovePartial) {
@@ -325,11 +348,57 @@ export function PaymentDetailPage() {
                 items={[
                   { label: "Payment Ref", value: payment.paymentRef },
                   { label: "Instrument", value: payment.instrumentType },
+                  { label: "Payment Class", value: payment.settlementDetails?.paymentCategory ?? "Not specified" },
                   { label: "Amount", value: `${payment.currency} ${payment.amount.toLocaleString()}` },
                   { label: "Posted At", value: payment.postedAt },
                   { label: "FX Rate", value: payment.fxRate },
                   { label: "Reconciliation", value: payment.reconciliationStatus },
                 ]}
+              />
+              <SummaryPanel
+                title={paymentLcMode ? "LC Confirmation Details" : "Advance Receipt Details"}
+                items={
+                  paymentLcMode
+                    ? [
+                        { label: "LC Number", value: payment.settlementDetails?.lcNumber ?? "Not provided" },
+                        { label: "LC Issue Date", value: payment.settlementDetails?.lcIssueDate ?? "Not provided" },
+                        { label: "LC Expiry Date", value: payment.settlementDetails?.lcExpiryDate ?? "Not provided" },
+                        {
+                          label: "LC Value",
+                          value: payment.settlementDetails?.lcValue
+                            ? `${payment.currency} ${payment.settlementDetails.lcValue.toLocaleString()}`
+                            : "Not provided",
+                        },
+                        { label: "LC SWIFT Ref", value: payment.settlementDetails?.lcSwiftRef ?? "Not provided" },
+                        { label: "LC Copy File", value: payment.settlementDetails?.lcCopyFile ?? "Not provided" },
+                        {
+                          label: "LC SWIFT File",
+                          value: payment.settlementDetails?.lcSwiftCopyFile ?? "Not provided",
+                        },
+                        {
+                          label: "Confirmed On",
+                          value: payment.settlementDetails?.confirmationDate ?? "Not provided",
+                        },
+                        { label: "Remarks", value: payment.settlementDetails?.remarks ?? "Not provided" },
+                      ]
+                    : [
+                        { label: "Receipt Date", value: payment.settlementDetails?.receiptDate ?? "Not provided" },
+                        {
+                          label: "SWIFT / UTR Ref",
+                          value: payment.settlementDetails?.swiftOrUtrRef ?? "Not provided",
+                        },
+                        { label: "Bank Name", value: payment.settlementDetails?.bankName ?? "Not provided" },
+                        {
+                          label: "Receipt Proof File",
+                          value: payment.settlementDetails?.receiptProofFile ?? "Not provided",
+                        },
+                        {
+                          label: "Confirmed On",
+                          value: payment.settlementDetails?.confirmationDate ?? "Not provided",
+                        },
+                        { label: "Remarks", value: payment.settlementDetails?.remarks ?? "Not provided" },
+                      ]
+                }
               />
             </div>
           ) : null}
@@ -348,6 +417,17 @@ export function PaymentDetailPage() {
                   </div>
                 ))}
                 {!payment.proofFiles.length ? <p className="text-xs text-slate-500">No proof metadata uploaded yet.</p> : null}
+              </div>
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Settlement Attachments</p>
+                {!paymentLcMode ? (
+                  <p className="mt-1">Receipt file: {payment.settlementDetails?.receiptProofFile || "Not captured"}</p>
+                ) : (
+                  <div className="mt-1 space-y-1">
+                    <p>LC copy: {payment.settlementDetails?.lcCopyFile || "Not captured"}</p>
+                    <p>LC SWIFT copy: {payment.settlementDetails?.lcSwiftCopyFile || "Not captured"}</p>
+                  </div>
+                )}
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <input
@@ -414,6 +494,11 @@ export function PaymentDetailPage() {
             <p className="font-medium text-slate-900">Linked PI: {pi?.piNo ?? "N/A"}</p>
             <p className="text-slate-700">Customer: {customer?.displayName ?? "N/A"}</p>
             <p className="text-slate-700">
+              {paymentLcMode
+                ? `LC Ref: ${payment.settlementDetails?.lcNumber || payment.settlementDetails?.lcSwiftRef || "Pending"}`
+                : `SWIFT/UTR: ${payment.settlementDetails?.swiftOrUtrRef || "Pending"}`}
+            </p>
+            <p className="text-slate-700">
               Outstanding Balance: {payment.currency} {outstandingAfterCurrent.toLocaleString()}
             </p>
           </div>
@@ -463,6 +548,7 @@ export function PaymentDetailPage() {
                 setEditForm((prev) => ({
                   ...prev,
                   instrumentType: event.target.value as PaymentInstrumentType,
+                  paymentCategory: isLCInstrument(event.target.value as PaymentInstrumentType) ? "LC" : prev.paymentCategory,
                 }))
               }
             >
@@ -471,6 +557,24 @@ export function PaymentDetailPage() {
                   {instrument}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Payment Class</span>
+            <select
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={editForm.paymentCategory}
+              onChange={(event) =>
+                setEditForm((prev) => ({
+                  ...prev,
+                  paymentCategory: event.target.value as "Advance (100%)" | "Advance (30%)" | "Partial" | "LC",
+                }))
+              }
+            >
+              <option value="Advance (100%)">Advance (100%)</option>
+              <option value="Advance (30%)">Advance (30%)</option>
+              <option value="Partial">Partial</option>
+              <option value="LC">LC</option>
             </select>
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -494,6 +598,133 @@ export function PaymentDetailPage() {
               />
             </label>
           </div>
+          {!editFormLcMode ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Receipt Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.receiptDate}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, receiptDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">SWIFT / UTR Ref</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.swiftOrUtrRef}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, swiftOrUtrRef: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Bank Name</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.bankName}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, bankName: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Receipt Proof File</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.receiptProofFile}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, receiptProofFile: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-sm font-medium text-slate-700">Confirmation Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.confirmationDate}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, confirmationDate: event.target.value }))}
+                />
+              </label>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Number</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.lcNumber}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, lcNumber: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Value</span>
+                <input
+                  type="number"
+                  min={0}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.lcValue}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, lcValue: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Issue Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.lcIssueDate}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, lcIssueDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Expiry Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.lcExpiryDate}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, lcExpiryDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC SWIFT Ref</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.lcSwiftRef}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, lcSwiftRef: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Confirmation Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.confirmationDate}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, confirmationDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Copy File</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.lcCopyFile}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, lcCopyFile: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC SWIFT File</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={editForm.lcSwiftCopyFile}
+                  onChange={(event) => setEditForm((prev) => ({ ...prev, lcSwiftCopyFile: event.target.value }))}
+                />
+              </label>
+            </div>
+          )}
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Remarks</span>
+            <textarea
+              rows={3}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={editForm.remarks}
+              onChange={(event) => setEditForm((prev) => ({ ...prev, remarks: event.target.value }))}
+            />
+          </label>
           <div className="flex justify-end gap-2">
             <button
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
@@ -508,6 +739,22 @@ export function PaymentDetailPage() {
                   instrumentType: editForm.instrumentType,
                   amount: editForm.amount,
                   fxRate: editForm.fxRate,
+                  settlementDetails: {
+                    paymentCategory: editFormLcMode ? "LC" : editForm.paymentCategory,
+                    receiptDate: editForm.receiptDate || undefined,
+                    confirmationDate: editForm.confirmationDate || undefined,
+                    swiftOrUtrRef: editForm.swiftOrUtrRef || undefined,
+                    bankName: editForm.bankName || undefined,
+                    receiptProofFile: editForm.receiptProofFile || undefined,
+                    remarks: editForm.remarks || undefined,
+                    lcNumber: editForm.lcNumber || undefined,
+                    lcIssueDate: editForm.lcIssueDate || undefined,
+                    lcExpiryDate: editForm.lcExpiryDate || undefined,
+                    lcValue: editForm.lcValue ? Number(editForm.lcValue) : undefined,
+                    lcSwiftRef: editForm.lcSwiftRef || undefined,
+                    lcCopyFile: editForm.lcCopyFile || undefined,
+                    lcSwiftCopyFile: editForm.lcSwiftCopyFile || undefined,
+                  },
                 });
                 setPanelOpen(false);
                 setMessage("Payment updated.");

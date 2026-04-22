@@ -310,6 +310,10 @@ export function LCDetailPage() {
                 title="LC Case Overview"
                 items={[
                   { label: "LC Number", value: lcCase.lcNo },
+                  { label: "Bank LC Ref", value: lcCase.referenceDetails?.lcNumber ?? "Not provided" },
+                  { label: "SWIFT Ref", value: lcCase.referenceDetails?.swiftRef ?? "Not provided" },
+                  { label: "Issue Date", value: lcCase.referenceDetails?.issueDate ?? "Not provided" },
+                  { label: "Confirmed On", value: lcCase.referenceDetails?.confirmedDate ?? "Not provided" },
                   { label: "Issuing Bank", value: lcCase.issuingBank },
                   { label: "Payment Ref", value: lcCase.paymentRef },
                   { label: "Linked PI", value: pi?.piNo ?? "N/A" },
@@ -317,6 +321,8 @@ export function LCDetailPage() {
                   { label: "Milestone", value: lcCase.milestone },
                   { label: "Amount", value: `${lcCase.currency} ${lcCase.amount.toLocaleString()}` },
                   { label: "Available Balance", value: `${lcCase.currency} ${lcCase.availableBalance.toLocaleString()}` },
+                  { label: "LC Copy", value: lcCase.referenceDetails?.lcCopyFile ?? "Not provided" },
+                  { label: "SWIFT Copy", value: lcCase.referenceDetails?.swiftCopyFile ?? "Not provided" },
                   { label: "Terms", value: lcCase.terms },
                 ]}
               />
@@ -458,6 +464,7 @@ export function LCDetailPage() {
           <div className="space-y-2 text-sm">
             <p className="font-medium text-slate-900">Linked Payment: {payment?.paymentRef ?? "N/A"}</p>
             <p className="text-slate-700">Linked PI: {pi?.piNo ?? "N/A"}</p>
+            <p className="text-slate-700">LC Ref: {lcCase.referenceDetails?.lcNumber ?? "N/A"}</p>
             <p className="text-slate-700">Customer: {customer?.displayName ?? "N/A"}</p>
             <p className="text-slate-700">Checklist Ready: {readyChecklistCount}/{lcCase.checklistItems.length}</p>
           </div>

@@ -23,6 +23,38 @@ function cloneLineItems(items: QuoteLineItem[]): QuoteLineItem[] {
   return items.map((item) => ({ ...item, id: makeId() }));
 }
 
+function commercialTermSeed(
+  quote:
+    | {
+        quoteNo: string;
+        validityDate: string;
+      }
+    | undefined,
+  customer:
+    | {
+        displayName: string;
+        country: string;
+        paymentTerms: string;
+        complianceFields: Record<string, string>;
+      }
+    | undefined,
+) {
+  return {
+    orderReference: quote?.quoteNo ? `ORD-REF-${quote.quoteNo}` : "",
+    billToName: customer?.displayName ?? "",
+    billToTaxId: customer?.complianceFields.gstin ?? customer?.complianceFields.taxRegistration ?? "",
+    billingAddress: "",
+    deliveryLocation: "",
+    destinationCountry: customer?.country ?? "",
+    incoterm: "CIF",
+    portOfLoading: "",
+    portOfDischarge: "",
+    finalDestination: "",
+    paymentTerms: customer?.paymentTerms || "LC at Sight",
+    validityDays: quote?.validityDate ? "15" : "15",
+  };
+}
+
 export function PIBuilderPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -49,6 +81,7 @@ export function PIBuilderPage() {
     approvedQuotes.find((quote) => quote.id === preselectedQuoteId)?.id ?? approvedQuotes[0]?.id ?? "";
   const [quoteId, setQuoteId] = useState(initialQuoteId);
   const selectedQuote = approvedQuotes.find((quote) => quote.id === quoteId);
+  const initialCustomer = selectedQuote ? customers.find((item) => item.id === selectedQuote.customerId) : undefined;
 
   const [lineItems, setLineItems] = useState<QuoteLineItem[]>(selectedQuote ? cloneLineItems(selectedQuote.lineItems) : []);
   const [charges, setCharges] = useState({
@@ -59,6 +92,7 @@ export function PIBuilderPage() {
   });
   const [packingInstructions, setPackingInstructions] = useState("Export-grade packing with moisture controls.");
   const [specialInstructions, setSpecialInstructions] = useState("Issue PI copy to customer and finance team.");
+  const [commercialTerms, setCommercialTerms] = useState(() => commercialTermSeed(selectedQuote, initialCustomer));
   const [message, setMessage] = useState("");
 
   const customer = selectedQuote
@@ -99,6 +133,20 @@ export function PIBuilderPage() {
       specialInstructions,
       charges,
       lineItems,
+      commercialTerms: {
+        orderReference: commercialTerms.orderReference.trim() || undefined,
+        billToName: commercialTerms.billToName.trim() || undefined,
+        billToTaxId: commercialTerms.billToTaxId.trim() || undefined,
+        billingAddress: commercialTerms.billingAddress.trim() || undefined,
+        deliveryLocation: commercialTerms.deliveryLocation.trim() || undefined,
+        destinationCountry: commercialTerms.destinationCountry.trim() || undefined,
+        incoterm: commercialTerms.incoterm as "CIF" | "FOB" | "CFR" | "EXW" | "DAP",
+        portOfLoading: commercialTerms.portOfLoading.trim() || undefined,
+        portOfDischarge: commercialTerms.portOfDischarge.trim() || undefined,
+        finalDestination: commercialTerms.finalDestination.trim() || undefined,
+        paymentTerms: commercialTerms.paymentTerms.trim() || undefined,
+        validityDays: commercialTerms.validityDays ? Number(commercialTerms.validityDays) : undefined,
+      },
     });
     if (mode === "submit") {
       submitPIForApproval(pi.id, actorId);
@@ -162,9 +210,11 @@ export function PIBuilderPage() {
               onChange={(event) => {
                 const nextQuoteId = event.target.value;
                 const nextQuote = approvedQuotes.find((quote) => quote.id === nextQuoteId);
+                const nextCustomer = nextQuote ? customers.find((item) => item.id === nextQuote.customerId) : undefined;
                 setQuoteId(nextQuoteId);
                 if (!nextQuote) {
                   setLineItems([]);
+                  setCommercialTerms(commercialTermSeed(undefined, undefined));
                   return;
                 }
                 setLineItems(cloneLineItems(nextQuote.lineItems));
@@ -176,6 +226,7 @@ export function PIBuilderPage() {
                 });
                 setPackingInstructions("Export-grade packing with moisture controls.");
                 setSpecialInstructions("Issue PI copy to customer and finance team.");
+                setCommercialTerms(commercialTermSeed(nextQuote, nextCustomer));
               }}
             >
               {approvedQuotes.map((quote) => (
@@ -258,7 +309,120 @@ export function PIBuilderPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">4. Instructions</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">4. Billing & Dispatch Terms</h2>
+          <p className="mt-1 text-sm text-slate-600">Capture bill-to and shipment terms so PI commercial context is complete.</p>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Order Reference</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.orderReference}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, orderReference: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Bill-To Name</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.billToName}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, billToName: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Tax ID (GST / TRN)</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.billToTaxId}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, billToTaxId: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Destination Country</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.destinationCountry}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, destinationCountry: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="text-sm font-medium text-slate-700">Billing Address</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.billingAddress}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, billingAddress: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Delivery Location</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.deliveryLocation}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, deliveryLocation: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Incoterm</span>
+            <select
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.incoterm}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, incoterm: event.target.value }))}
+            >
+              <option value="CIF">CIF</option>
+              <option value="FOB">FOB</option>
+              <option value="CFR">CFR</option>
+              <option value="EXW">EXW</option>
+              <option value="DAP">DAP</option>
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Port of Loading</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.portOfLoading}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, portOfLoading: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Port of Discharge</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.portOfDischarge}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, portOfDischarge: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Final Destination</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.finalDestination}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, finalDestination: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Payment Terms</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.paymentTerms}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, paymentTerms: event.target.value }))}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Validity (Days)</span>
+            <input
+              type="number"
+              min={1}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={commercialTerms.validityDays}
+              onChange={(event) => setCommercialTerms((prev) => ({ ...prev, validityDays: event.target.value }))}
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">5. Instructions</h2>
           <p className="mt-1 text-sm text-slate-600">Capture packing and dispatch notes that should follow the PI downstream.</p>
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -286,7 +450,7 @@ export function PIBuilderPage() {
       <section className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">5. Review & Dispatch</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">6. Review & Dispatch</h2>
             <p className="mt-1 text-sm text-slate-600">Check the final PI totals, then send directly only when approval is not required.</p>
           </div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
@@ -310,6 +474,23 @@ export function PIBuilderPage() {
             <p className="text-xs uppercase tracking-wide text-slate-500">PI Grand Total</p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
               {selectedQuote?.currency} {grandTotal.toLocaleString()}
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 text-sm text-slate-700">
+            <p className="text-xs uppercase tracking-wide text-slate-500">Shipment Terms</p>
+            <p className="mt-1">
+              {commercialTerms.incoterm} | {commercialTerms.portOfLoading || "POL pending"} →{" "}
+              {commercialTerms.portOfDischarge || "POD pending"}
+            </p>
+            <p className="mt-1">{commercialTerms.finalDestination || "Final destination pending"}</p>
+          </div>
+          <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 text-sm text-slate-700">
+            <p className="text-xs uppercase tracking-wide text-slate-500">Commercial Terms</p>
+            <p className="mt-1">{commercialTerms.paymentTerms || "Payment term pending"}</p>
+            <p className="mt-1">
+              Validity: {commercialTerms.validityDays ? `${commercialTerms.validityDays} days` : "Not set"}
             </p>
           </div>
         </div>

@@ -211,6 +211,35 @@ export function ArchivePage() {
         </div>
       ) : null}
 
+      <section className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">Functional Audits</h3>
+            <p className="mt-1 text-sm text-slate-600">Use module-specific audit panels for Sales, Finance, and Documentation trails.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              onClick={() => navigate(withOrderContext("/audit/sales"))}
+            >
+              Sales Audit
+            </button>
+            <button
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              onClick={() => navigate(withOrderContext("/audit/finance"))}
+            >
+              Finance Audit
+            </button>
+            <button
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              onClick={() => navigate(withOrderContext("/audit/documentation"))}
+            >
+              Documentation Audit
+            </button>
+          </div>
+        </div>
+      </section>
+
       {filtersOpen ? (
         <FilterBar
           searchValue={search}

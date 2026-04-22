@@ -12,7 +12,13 @@ import { SlidePanel } from "../components/shared/SlidePanel";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { interactionToTimelineEvent } from "../lib/interaction-utils";
 import { useCrmStore } from "../store/crm-store";
-import type { Lead } from "../types/domain";
+import type {
+  Lead,
+  LeadBusinessType,
+  LeadCustomerLifecycle,
+  LeadFollowUpMode,
+  LeadIndustrySegment,
+} from "../types/domain";
 
 type ViewMode = "board" | "list";
 type QueueFilter = "all" | "overdue" | "today" | "unassigned" | "stale" | "ready";
@@ -26,6 +32,23 @@ interface LeadFormState {
   country: string;
   nextFollowUp: string;
   notes: string;
+  parentGroup: string;
+  address: string;
+  contactPerson: string;
+  contactPhone: string;
+  contactEmail: string;
+  customerLifecycle: LeadCustomerLifecycle;
+  businessType: LeadBusinessType;
+  industry: LeadIndustrySegment;
+  businessSummary: string;
+  requestedProduct: string;
+  annualDemandMt: string;
+  expectedDeliveryDate: string;
+  deliveryLocation: string;
+  preferredPaymentTerms: string;
+  sourceChannel: string;
+  enquiryReceivedOn: string;
+  followUpMode: LeadFollowUpMode;
 }
 
 const todayString = () => new Date().toISOString().slice(0, 10);
@@ -38,6 +61,23 @@ const defaultLeadForm = (ownerId: string): LeadFormState => ({
   country: "",
   nextFollowUp: todayString(),
   notes: "",
+  parentGroup: "",
+  address: "",
+  contactPerson: "",
+  contactPhone: "",
+  contactEmail: "",
+  customerLifecycle: "Prospect",
+  businessType: "Manufacturer",
+  industry: "Glass",
+  businessSummary: "",
+  requestedProduct: "",
+  annualDemandMt: "",
+  expectedDeliveryDate: todayString(),
+  deliveryLocation: "",
+  preferredPaymentTerms: "LC at Sight",
+  sourceChannel: "Direct call",
+  enquiryReceivedOn: todayString(),
+  followUpMode: "Call",
 });
 
 const boardStages: Lead["stage"][] = ["New", "Assigned", "Contacted", "Follow-up Due", "Qualified", "Converted", "Dormant"];
@@ -234,12 +274,19 @@ export function LeadsPage() {
       leads.filter((lead) => {
         const searchTerm = search.trim().toLowerCase();
         const ownerName = usersById[lead.ownerId]?.toLowerCase() ?? "";
+        const profile = lead.enquiryProfile;
+        const product = profile?.requestedProduct?.toLowerCase() ?? "";
+        const contact = profile?.contactPerson?.toLowerCase() ?? "";
+        const email = profile?.contactEmail?.toLowerCase() ?? "";
         const matchesSearch =
           !searchTerm ||
           lead.companyName.toLowerCase().includes(searchTerm) ||
           lead.source.toLowerCase().includes(searchTerm) ||
           lead.country.toLowerCase().includes(searchTerm) ||
           lead.notes.toLowerCase().includes(searchTerm) ||
+          product.includes(searchTerm) ||
+          contact.includes(searchTerm) ||
+          email.includes(searchTerm) ||
           ownerName.includes(searchTerm);
         const matchesStage = stageFilter === "all" || lead.stage === stageFilter;
         const matchesOwner = ownerFilter === "all" || lead.ownerId === ownerFilter;
@@ -307,6 +354,8 @@ export function LeadsPage() {
       { label: "Owner assigned", done: Boolean(selectedLead.ownerId) },
       { label: "At least one interaction logged", done: selectedLeadTimeline.length > 0 },
       { label: "Next follow-up scheduled", done: Boolean(selectedLead.nextFollowUp) },
+      { label: "Buyer contact captured", done: Boolean(selectedLead.enquiryProfile?.contactEmail?.trim()) },
+      { label: "Demand line captured", done: Boolean(selectedLead.enquiryProfile?.requestedProduct?.trim()) },
       { label: "Commercial notes captured", done: Boolean(selectedLead.notes.trim()) },
       {
         label: "Lead marked qualified",
@@ -352,6 +401,18 @@ export function LeadsPage() {
     },
     { key: "type", header: "Type", render: (lead) => lead.leadType },
     {
+      key: "demand",
+      header: "Demand",
+      render: (lead) => (
+        <div className="min-w-0">
+          <p className="text-sm text-slate-700">{lead.enquiryProfile?.requestedProduct || "Not captured"}</p>
+          <p className="text-xs text-slate-500">
+            {lead.enquiryProfile?.annualDemandMt ? `${lead.enquiryProfile.annualDemandMt} MT / year` : "Volume pending"}
+          </p>
+        </div>
+      ),
+    },
+    {
       key: "health",
       header: "Queue",
       render: (lead) => <span className="text-sm font-medium text-slate-700">{getQueueLabel(lead)}</span>,
@@ -377,19 +438,38 @@ export function LeadsPage() {
   ];
 
   const onCreateLead = () => {
-    if (!form.companyName.trim() || !form.country.trim() || !form.source.trim() || !form.ownerId) {
-      setMessage("Lead creation needs company, source, country and owner.");
+    if (!form.companyName.trim() || !form.country.trim() || !form.ownerId || !form.contactEmail.trim() || !form.requestedProduct.trim()) {
+      setMessage("Lead creation needs company, country, owner, contact email, and requested product.");
       return;
     }
 
     createLead({
       companyName: form.companyName.trim(),
       leadType: form.leadType,
-      source: form.source.trim(),
+      source: (form.source.trim() || form.sourceChannel.trim()),
       ownerId: form.ownerId,
       country: form.country.trim(),
       nextFollowUp: form.nextFollowUp,
       notes: form.notes.trim(),
+      enquiryProfile: {
+        parentGroup: form.parentGroup.trim(),
+        address: form.address.trim(),
+        contactPerson: form.contactPerson.trim(),
+        contactPhone: form.contactPhone.trim(),
+        contactEmail: form.contactEmail.trim(),
+        customerLifecycle: form.customerLifecycle,
+        businessType: form.businessType,
+        industry: form.industry,
+        businessSummary: form.businessSummary.trim(),
+        requestedProduct: form.requestedProduct.trim(),
+        annualDemandMt: form.annualDemandMt ? Number(form.annualDemandMt) : undefined,
+        expectedDeliveryDate: form.expectedDeliveryDate,
+        deliveryLocation: form.deliveryLocation.trim(),
+        preferredPaymentTerms: form.preferredPaymentTerms.trim(),
+        sourceChannel: form.sourceChannel.trim(),
+        enquiryReceivedOn: form.enquiryReceivedOn,
+        followUpMode: form.followUpMode,
+      },
     });
     setForm(defaultLeadForm(defaultOwnerId));
     setPanelState(null);
@@ -478,7 +558,7 @@ export function LeadsPage() {
         <FilterBar
           searchValue={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search company, source, country, owner or notes"
+          searchPlaceholder="Search company, product, contact, country, owner, source or notes"
           filters={[
             {
               id: "queue",
@@ -571,6 +651,9 @@ export function LeadsPage() {
                                   <div>
                                     <p className="text-sm font-semibold text-slate-900">{lead.companyName}</p>
                                     <p className="mt-1 text-xs text-slate-600">{lead.source}</p>
+                                    {lead.enquiryProfile?.requestedProduct ? (
+                                      <p className="mt-1 text-xs text-slate-500">{lead.enquiryProfile.requestedProduct}</p>
+                                    ) : null}
                                   </div>
                                   <span className="rounded-full bg-white/80 px-2 py-1 text-[11px] font-medium text-slate-700">
                                     {getQueueLabel(lead)}
@@ -706,7 +789,7 @@ export function LeadsPage() {
         title={panelState?.mode === "create" ? "Create Lead" : selectedLead?.companyName ?? "Preview Lead"}
         description={
           panelState?.mode === "create"
-            ? "Capture the minimum commercial context, assign an owner, and place the lead into the active workspace."
+            ? "Capture account profile, demand details, and follow-up plan before placing this lead into the active queue."
             : selectedLead
               ? `${selectedLead.stage} / ${usersById[selectedLead.ownerId] ?? "Unassigned"} / Next follow-up ${selectedLead.nextFollowUp}`
               : undefined
@@ -715,79 +798,271 @@ export function LeadsPage() {
       >
         {panelState?.mode === "create" ? (
           <div className="space-y-4">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">Company</span>
-              <input
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={form.companyName}
-                onChange={(event) => setForm((prev) => ({ ...prev, companyName: event.target.value }))}
-              />
-            </label>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Lead Type</span>
-                <select
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={form.leadType}
-                  onChange={(event) => setForm((prev) => ({ ...prev, leadType: event.target.value as Lead["leadType"] }))}
-                >
-                  <option value="Inbound">Inbound</option>
-                  <option value="Referral">Referral</option>
-                  <option value="Outbound">Outbound</option>
-                  <option value="Event">Event</option>
-                </select>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Owner</span>
-                <select
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={form.ownerId}
-                  onChange={(event) => setForm((prev) => ({ ...prev, ownerId: event.target.value }))}
-                >
-                  {users.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Source</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={form.source}
-                  onChange={(event) => setForm((prev) => ({ ...prev, source: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Country</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={form.country}
-                  onChange={(event) => setForm((prev) => ({ ...prev, country: event.target.value }))}
-                />
-              </label>
-            </div>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">Next Follow-up</span>
-              <input
-                type="date"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={form.nextFollowUp}
-                onChange={(event) => setForm((prev) => ({ ...prev, nextFollowUp: event.target.value }))}
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">Notes</span>
-              <textarea
-                rows={4}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={form.notes}
-                onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
-              />
-            </label>
+            <section className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Account Snapshot</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Company Name</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.companyName}
+                    onChange={(event) => setForm((prev) => ({ ...prev, companyName: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Parent Group</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.parentGroup}
+                    onChange={(event) => setForm((prev) => ({ ...prev, parentGroup: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Country</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.country}
+                    onChange={(event) => setForm((prev) => ({ ...prev, country: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Operating Address</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.address}
+                    onChange={(event) => setForm((prev) => ({ ...prev, address: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Contact Person</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.contactPerson}
+                    onChange={(event) => setForm((prev) => ({ ...prev, contactPerson: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Contact Phone</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.contactPhone}
+                    onChange={(event) => setForm((prev) => ({ ...prev, contactPhone: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Contact Email</span>
+                  <input
+                    type="email"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.contactEmail}
+                    onChange={(event) => setForm((prev) => ({ ...prev, contactEmail: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Owner</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.ownerId}
+                    onChange={(event) => setForm((prev) => ({ ...prev, ownerId: event.target.value }))}
+                  >
+                    {users.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Lifecycle</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.customerLifecycle}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, customerLifecycle: event.target.value as LeadCustomerLifecycle }))
+                    }
+                  >
+                    <option value="Prospect">Prospect</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Business Type</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.businessType}
+                    onChange={(event) => setForm((prev) => ({ ...prev, businessType: event.target.value as LeadBusinessType }))}
+                  >
+                    <option value="Manufacturer">Manufacturer</option>
+                    <option value="Trader">Trader</option>
+                    <option value="Distributor">Distributor</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Industry</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.industry}
+                    onChange={(event) => setForm((prev) => ({ ...prev, industry: event.target.value as LeadIndustrySegment }))}
+                  >
+                    <option value="Glass">Glass</option>
+                    <option value="Ceramic">Ceramic</option>
+                    <option value="Construction">Construction</option>
+                    <option value="Chemicals">Chemicals</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Lead Type</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.leadType}
+                    onChange={(event) => setForm((prev) => ({ ...prev, leadType: event.target.value as Lead["leadType"] }))}
+                  >
+                    <option value="Inbound">Inbound</option>
+                    <option value="Referral">Referral</option>
+                    <option value="Outbound">Outbound</option>
+                    <option value="Event">Event</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-slate-200 bg-white p-3">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Demand Snapshot</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Requested Product</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.requestedProduct}
+                    onChange={(event) => setForm((prev) => ({ ...prev, requestedProduct: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Annual Demand (MT)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.annualDemandMt}
+                    onChange={(event) => setForm((prev) => ({ ...prev, annualDemandMt: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Expected Delivery Date</span>
+                  <input
+                    type="date"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.expectedDeliveryDate}
+                    onChange={(event) => setForm((prev) => ({ ...prev, expectedDeliveryDate: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Delivery Location</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.deliveryLocation}
+                    onChange={(event) => setForm((prev) => ({ ...prev, deliveryLocation: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Preferred Payment Terms</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.preferredPaymentTerms}
+                    onChange={(event) => setForm((prev) => ({ ...prev, preferredPaymentTerms: event.target.value }))}
+                  >
+                    <option value="LC at Sight">LC at Sight</option>
+                    <option value="100% Advance">100% Advance</option>
+                    <option value="30% advance + 70% on BL">30% advance + 70% on BL</option>
+                    <option value="60 Days Credit">60 Days Credit</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Lead Channel</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.sourceChannel}
+                    onChange={(event) =>
+                      setForm((prev) => ({ ...prev, sourceChannel: event.target.value, source: event.target.value }))
+                    }
+                  >
+                    <option value="Direct call">Direct call</option>
+                    <option value="Referral">Referral</option>
+                    <option value="Exhibition">Exhibition</option>
+                    <option value="Email">Email</option>
+                    <option value="Website inquiry">Website inquiry</option>
+                  </select>
+                </label>
+                <label className="block space-y-1 sm:col-span-2">
+                  <span className="text-sm font-medium text-slate-700">Business Summary</span>
+                  <textarea
+                    rows={3}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.businessSummary}
+                    onChange={(event) => setForm((prev) => ({ ...prev, businessSummary: event.target.value }))}
+                  />
+                </label>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-slate-200 bg-white p-3">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Follow-up Plan</h3>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Enquiry Received On</span>
+                  <input
+                    type="date"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.enquiryReceivedOn}
+                    onChange={(event) => setForm((prev) => ({ ...prev, enquiryReceivedOn: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Next Follow-up</span>
+                  <input
+                    type="date"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.nextFollowUp}
+                    onChange={(event) => setForm((prev) => ({ ...prev, nextFollowUp: event.target.value }))}
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Touchpoint Type</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.followUpMode}
+                    onChange={(event) => setForm((prev) => ({ ...prev, followUpMode: event.target.value as LeadFollowUpMode }))}
+                  >
+                    <option value="Call">Call</option>
+                    <option value="Email">Email</option>
+                    <option value="Meeting">Meeting</option>
+                    <option value="WhatsApp">WhatsApp</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Source Notes</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.source}
+                    onChange={(event) => setForm((prev) => ({ ...prev, source: event.target.value }))}
+                    placeholder="Campaign, partner, or inbound trail"
+                  />
+                </label>
+                <label className="block space-y-1 sm:col-span-2">
+                  <span className="text-sm font-medium text-slate-700">Internal Notes</span>
+                  <textarea
+                    rows={4}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={form.notes}
+                    onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
+                  />
+                </label>
+              </div>
+            </section>
+
             <div className="flex justify-end gap-2">
               <button
                 className={iconButtonClass}
@@ -871,6 +1146,33 @@ export function LeadsPage() {
                 ))}
               </div>
             </section>
+
+            {selectedLead.enquiryProfile ? (
+              <section className="grid gap-3 sm:grid-cols-2">
+                <article className="rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Buyer Context</h3>
+                  <div className="mt-2 space-y-1 text-sm text-slate-700">
+                    <p>{selectedLead.enquiryProfile.contactPerson || "Contact pending"}</p>
+                    <p>{selectedLead.enquiryProfile.contactEmail || "Email pending"}</p>
+                    <p>{selectedLead.enquiryProfile.contactPhone || "Phone pending"}</p>
+                    <p>{selectedLead.enquiryProfile.address || "Address pending"}</p>
+                  </div>
+                </article>
+                <article className="rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Demand Context</h3>
+                  <div className="mt-2 space-y-1 text-sm text-slate-700">
+                    <p>{selectedLead.enquiryProfile.requestedProduct || "Product pending"}</p>
+                    <p>
+                      {selectedLead.enquiryProfile.annualDemandMt
+                        ? `${selectedLead.enquiryProfile.annualDemandMt} MT/year`
+                        : "Volume pending"}
+                    </p>
+                    <p>{selectedLead.enquiryProfile.preferredPaymentTerms || "Payment terms pending"}</p>
+                    <p>{selectedLead.enquiryProfile.deliveryLocation || "Delivery point pending"}</p>
+                  </div>
+                </article>
+              </section>
+            ) : null}
 
             {selectedLeadTimeline.length ? (
               <ActivityTimeline events={selectedLeadTimeline} />

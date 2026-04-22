@@ -34,6 +34,30 @@ export const seedSalesOrders: SalesOrder[] = [
     ],
     riskFlags: ["Partial payment pending", "Insurance certificate pending"],
     complianceStatus: "Pending",
+    kycProfile: {
+      enquiryReference: "ENQ-2501",
+      confirmationDate: "2026-03-11",
+      customerPoNumber: "FG-PO-2026-112",
+      panNumber: "AAACF1234Z",
+      gstNumber: "36AAACF1234Z1Z5",
+      iecCode: "IEC0000000001",
+      siteAddress: "Plot 45, IDA Uppal, Hyderabad - 500039",
+      documents: {
+        poConfirmationFile: "FG-PO-2026-112.pdf",
+        panCopyFile: "Fenix-PAN.pdf",
+        gstCertificateFile: "Fenix-GST-Certificate.pdf",
+        iecCertificateFile: "Fenix-IEC.pdf",
+        signedKycFormFile: "Fenix-KYC-Signed.pdf",
+      },
+      checklist: {
+        panVerified: true,
+        gstActive: true,
+        iecValid: false,
+        customerNotBlacklisted: true,
+        pricingApproved: true,
+        deliveryAddressConfirmed: true,
+      },
+    },
     approvalTrail: [
       {
         id: "so-approval-001",
@@ -75,6 +99,30 @@ export const seedSalesOrders: SalesOrder[] = [
     ],
     riskFlags: [],
     complianceStatus: "Cleared",
+    kycProfile: {
+      enquiryReference: "ENQ-2502",
+      confirmationDate: "2026-03-10",
+      customerPoNumber: "HCL-PO-778",
+      panNumber: "AAACH9876L",
+      gstNumber: "27AAACH9876L1Z8",
+      iecCode: "IEC0000000456",
+      siteAddress: "Plot 7, Sangareddy Industrial Estate, Telangana",
+      documents: {
+        poConfirmationFile: "HCL-PO-778.pdf",
+        panCopyFile: "Hyd-Ceramics-PAN.pdf",
+        gstCertificateFile: "Hyd-Ceramics-GST.pdf",
+        iecCertificateFile: "Hyd-Ceramics-IEC.pdf",
+        signedKycFormFile: "Hyd-Ceramics-KYC.pdf",
+      },
+      checklist: {
+        panVerified: true,
+        gstActive: true,
+        iecValid: true,
+        customerNotBlacklisted: true,
+        pricingApproved: true,
+        deliveryAddressConfirmed: true,
+      },
+    },
     approvalTrail: [
       {
         id: "so-approval-003",

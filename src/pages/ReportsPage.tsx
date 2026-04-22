@@ -409,6 +409,27 @@ export function ReportsPage() {
           countLabel: `${leads.length} leads`,
         },
         {
+          id: "sales-enquiry-report",
+          title: "Sales Enquiry Report",
+          description: "Detailed enquiry list with follow-up and stage filters.",
+          route: "/reports/enquiries",
+          countLabel: `${leads.length} enquiries`,
+        },
+        {
+          id: "enquiry-rejection-report",
+          title: "Enquiry Rejection Report",
+          description: "Dormant/drop reasons and ownership accountability.",
+          route: "/reports/enquiry-rejections",
+          countLabel: `${leads.filter((lead) => lead.stage === "Dormant").length} dormant enquiries`,
+        },
+        {
+          id: "enquiry-trend-report",
+          title: "Monthly Enquiry Trend",
+          description: "Month-over-month enquiry intake and conversion signals.",
+          route: "/reports/enquiry-trend",
+          countLabel: "Monthly trend view",
+        },
+        {
           id: "quote-conversion",
           title: "Quote Conversion Report",
           description: "Quote to PI conversion and approval latency trend.",
@@ -455,6 +476,13 @@ export function ReportsPage() {
           countLabel: `${fulfilmentTasks.length} fulfilment tasks`,
         },
         {
+          id: "vessel-information-report",
+          title: "Vessel Information Report",
+          description: "Route-wise vessel and shipment movement tracking.",
+          route: "/reports/vessels",
+          countLabel: `${shipments.length} tracked movements`,
+        },
+        {
           id: "shipment-movement",
           title: "Shipment Movement Report",
           description: "Dispatch to delivery movement by partner and mode.",
@@ -474,7 +502,7 @@ export function ReportsPage() {
       customers.length,
       docsPendingApprovalCount,
       fulfilmentTasks.length,
-      leads.length,
+      leads,
       lcCases.length,
       payments.length,
       proformaInvoices.length,
@@ -651,6 +679,59 @@ export function ReportsPage() {
           status: pi.status,
           route: `/proforma-invoices/${pi.id}`,
         }));
+    }
+
+    if (openReportId === "sales-enquiry-report") {
+      return [
+        {
+          id: "detail-enquiry-report",
+          primary: "Sales Enquiry Report",
+          secondary: "Detailed enquiry list with follow-up ownership.",
+          value: `${leads.length} enquiries available for report drill-down`,
+          status: "Ready",
+          route: "/reports/enquiries",
+        },
+      ];
+    }
+
+    if (openReportId === "enquiry-rejection-report") {
+      const dormantCount = leads.filter((lead) => lead.stage === "Dormant").length;
+      return [
+        {
+          id: "detail-enquiry-rejections",
+          primary: "Enquiry Rejection Report",
+          secondary: "Dormant/drop root-cause analysis view.",
+          value: `${dormantCount} dormant enquiries in current dataset`,
+          status: dormantCount ? "Warning" : "Info",
+          route: "/reports/enquiry-rejections",
+        },
+      ];
+    }
+
+    if (openReportId === "enquiry-trend-report") {
+      return [
+        {
+          id: "detail-enquiry-trend",
+          primary: "Monthly Enquiry Trend",
+          secondary: "Intake vs conversion by month.",
+          value: "Open trend chart and monthly breakdown table",
+          status: "Ready",
+          route: "/reports/enquiry-trend",
+        },
+      ];
+    }
+
+    if (openReportId === "vessel-information-report") {
+      return [
+        {
+          id: "detail-vessel-info",
+          primary: "Vessel Information Report",
+          secondary: "Movement status by shipment, mode and ETA.",
+          value: `${shipments.length} shipment rows available`,
+          status: "Ready",
+          route: "/reports/vessels",
+        },
+      ];
     }
 
     if (openReportId === "payment-recon") {

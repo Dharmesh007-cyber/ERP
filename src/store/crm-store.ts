@@ -3,7 +3,15 @@ import { createWithEqualityFn } from "zustand/traditional";
 import { persist } from "zustand/middleware";
 
 import { crmUsers, seedCustomers, seedInteractions, seedLeads } from "../data/fixtures/crm";
-import type { Customer, CustomerStatus, Interaction, Lead, LeadStage, User } from "../types/domain";
+import type {
+  Customer,
+  CustomerStatus,
+  Interaction,
+  Lead,
+  LeadEnquiryProfile,
+  LeadStage,
+  User,
+} from "../types/domain";
 
 const leadStageFlow: LeadStage[] = [
   "New",
@@ -36,6 +44,7 @@ interface CreateLeadInput {
   country: string;
   nextFollowUp: string;
   notes: string;
+  enquiryProfile?: LeadEnquiryProfile;
 }
 
 interface CreateInteractionInput {
@@ -141,6 +150,7 @@ export const useCrmStore = createWithEqualityFn<CrmStoreState>()(
           nextFollowUp: input.nextFollowUp,
           lastInteractionAt: nowString(),
           notes: input.notes,
+          enquiryProfile: input.enquiryProfile,
         };
         set((state) => ({ leads: [lead, ...state.leads] }));
         return lead;
@@ -221,6 +231,17 @@ export const useCrmStore = createWithEqualityFn<CrmStoreState>()(
           paymentTerms: "Advance",
           kycStatus: "Pending",
         });
+
+        const profile = lead.enquiryProfile;
+        if (profile) {
+          get().updateCustomer(customer.id, {
+            contactInfo: {
+              primaryName: profile.contactPerson || customer.contactInfo.primaryName,
+              email: profile.contactEmail || customer.contactInfo.email,
+              phone: profile.contactPhone || customer.contactInfo.phone,
+            },
+          });
+        }
 
         set((current) => ({
           leads: current.leads.map((item) =>

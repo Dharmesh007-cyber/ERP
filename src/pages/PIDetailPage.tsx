@@ -313,6 +313,26 @@ export function PIDetailPage() {
                 ]}
               />
               <SummaryPanel
+                title="Billing & Shipment Terms"
+                items={[
+                  { label: "Order Reference", value: pi.commercialTerms?.orderReference ?? "Not provided" },
+                  { label: "Bill-To Name", value: pi.commercialTerms?.billToName ?? customer?.displayName ?? "Not provided" },
+                  { label: "Tax ID", value: pi.commercialTerms?.billToTaxId ?? "Not provided" },
+                  { label: "Billing Address", value: pi.commercialTerms?.billingAddress ?? "Not provided" },
+                  { label: "Delivery Location", value: pi.commercialTerms?.deliveryLocation ?? "Not provided" },
+                  { label: "Country", value: pi.commercialTerms?.destinationCountry ?? customer?.country ?? "Not provided" },
+                  { label: "Incoterm", value: pi.commercialTerms?.incoterm ?? "Not provided" },
+                  { label: "POL", value: pi.commercialTerms?.portOfLoading ?? "Not provided" },
+                  { label: "POD", value: pi.commercialTerms?.portOfDischarge ?? "Not provided" },
+                  { label: "Final Destination", value: pi.commercialTerms?.finalDestination ?? "Not provided" },
+                  { label: "Payment Terms", value: pi.commercialTerms?.paymentTerms ?? "Not provided" },
+                  {
+                    label: "Validity",
+                    value: pi.commercialTerms?.validityDays ? `${pi.commercialTerms.validityDays} days` : "Not provided",
+                  },
+                ]}
+              />
+              <SummaryPanel
                 title="Instructions"
                 items={[
                   { label: "Packing", value: pi.packingInstructions || "Not provided" },
@@ -380,6 +400,10 @@ export function PIDetailPage() {
           <div className="space-y-2 text-sm">
             <p className="font-medium text-slate-900">{customer?.displayName ?? "Unknown Customer"}</p>
             <p className="text-slate-700">Quote: {quote?.quoteNo ?? "N/A"}</p>
+            <p className="text-slate-700">Incoterm: {pi.commercialTerms?.incoterm ?? "N/A"}</p>
+            <p className="text-slate-700">
+              Route: {pi.commercialTerms?.portOfLoading ?? "POL?"} → {pi.commercialTerms?.portOfDischarge ?? "POD?"}
+            </p>
             <p className="text-slate-700">Updated: {pi.updatedAt}</p>
             <p className="text-slate-700">Email log entries: {pi.emailLog.length}</p>
           </div>

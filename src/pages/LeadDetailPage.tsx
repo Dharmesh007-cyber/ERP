@@ -50,6 +50,7 @@ export function LeadDetailPage() {
   const lead = leads.find((item) => item.id === leadId);
   const [nextActionDate, setNextActionDate] = useState(() => lead?.nextFollowUp ?? todayString());
   const [notesDraft, setNotesDraft] = useState(() => lead?.notes ?? "");
+  const enquiryProfile = lead?.enquiryProfile;
 
   const ownerName = lead ? users.find((user) => user.id === lead.ownerId)?.name ?? "Unassigned" : "";
 
@@ -85,6 +86,8 @@ export function LeadDetailPage() {
     { label: "Owner assigned", done: Boolean(lead.ownerId) },
     { label: "At least one interaction logged", done: leadInteractions.length > 0 },
     { label: "Next follow-up scheduled", done: Boolean(lead.nextFollowUp) },
+    { label: "Buyer contact captured", done: Boolean(lead.enquiryProfile?.contactEmail?.trim()) },
+    { label: "Demand line captured", done: Boolean(lead.enquiryProfile?.requestedProduct?.trim()) },
     { label: "Commercial notes captured", done: Boolean(lead.notes.trim()) },
     { label: "Lead marked qualified", done: lead.stage === "Qualified" || lead.stage === "Converted" },
   ];
@@ -296,6 +299,36 @@ export function LeadDetailPage() {
                 <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Commercial Notes</p>
                 <p className="mt-2">{lead.notes.trim() ? lead.notes : "No notes captured yet."}</p>
               </div>
+              {enquiryProfile ? (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-slate-50 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Buyer Contact</p>
+                    <p className="mt-2 text-sm text-slate-700">{enquiryProfile.contactPerson || "Not captured"}</p>
+                    <p className="text-sm text-slate-700">{enquiryProfile.contactEmail || "Email pending"}</p>
+                    <p className="text-sm text-slate-700">{enquiryProfile.contactPhone || "Phone pending"}</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Demand Profile</p>
+                    <p className="mt-2 text-sm text-slate-700">{enquiryProfile.requestedProduct || "Product pending"}</p>
+                    <p className="text-sm text-slate-700">
+                      {enquiryProfile.annualDemandMt ? `${enquiryProfile.annualDemandMt} MT / year` : "Annual demand pending"}
+                    </p>
+                    <p className="text-sm text-slate-700">{enquiryProfile.preferredPaymentTerms || "Payment terms pending"}</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Delivery & Schedule</p>
+                    <p className="mt-2 text-sm text-slate-700">{enquiryProfile.deliveryLocation || "Delivery point pending"}</p>
+                    <p className="text-sm text-slate-700">{enquiryProfile.expectedDeliveryDate || "Expected date pending"}</p>
+                    <p className="text-sm text-slate-700">{enquiryProfile.followUpMode || "Follow-up mode pending"}</p>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Account Attributes</p>
+                    <p className="mt-2 text-sm text-slate-700">{enquiryProfile.businessType || "Business type pending"}</p>
+                    <p className="text-sm text-slate-700">{enquiryProfile.industry || "Industry pending"}</p>
+                    <p className="text-sm text-slate-700">{enquiryProfile.customerLifecycle || "Lifecycle pending"}</p>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </section>
         </div>
@@ -425,6 +458,12 @@ export function LeadDetailPage() {
             </div>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Persistent</span>
           </div>
+          {enquiryProfile?.businessSummary ? (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Business Summary</p>
+              <p className="mt-2">{enquiryProfile.businessSummary}</p>
+            </div>
+          ) : null}
           <textarea
             rows={10}
             className="mt-4 w-full rounded-2xl border border-slate-300 px-3 py-3 text-sm"

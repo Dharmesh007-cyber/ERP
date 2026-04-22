@@ -22,6 +22,12 @@ function actorIdForRole(role: string, users: { id: string; role: string }[]) {
   return users.find((user) => user.role === role)?.id ?? users[0]?.id ?? "usr-fin-01";
 }
 
+const todayString = () => new Date().toISOString().slice(0, 10);
+
+function isLCInstrument(instrument: PaymentInstrumentType) {
+  return instrument.includes("LC") || instrument === "SBLC";
+}
+
 export function PaymentsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -88,12 +94,27 @@ export function PaymentsPage() {
   const [newPayment, setNewPayment] = useState({
     piId: initialPiId,
     instrumentType: "TT/SWIFT" as PaymentInstrumentType,
+    paymentCategory: "Advance (100%)" as "Advance (100%)" | "Advance (30%)" | "Partial" | "LC",
     amount: initialPI ? getPITotal(initialPI) : 0,
     fxRate: 1,
+    receiptDate: todayString(),
+    confirmationDate: todayString(),
+    swiftOrUtrRef: "",
+    bankName: "",
+    receiptProofFile: "",
+    remarks: "",
+    lcNumber: "",
+    lcIssueDate: todayString(),
+    lcExpiryDate: "",
+    lcValue: "",
+    lcSwiftRef: "",
+    lcCopyFile: "",
+    lcSwiftCopyFile: "",
   });
 
   const selectedPI = eligiblePIs.find((pi) => pi.id === newPayment.piId);
   const selectedPIOutstanding = selectedPI ? getPIOutstanding(selectedPI, payments) : 0;
+  const newPaymentLcMode = isLCInstrument(newPayment.instrumentType) || newPayment.paymentCategory === "LC";
 
   const piById = useMemo(
     () => proformaInvoices.reduce<Record<string, string>>((acc, pi) => ({ ...acc, [pi.id]: pi.piNo }), {}),
@@ -139,12 +160,16 @@ export function PaymentsPage() {
         const term = search.toLowerCase();
         const piNo = piById[payment.piId]?.toLowerCase() ?? "";
         const customerName = customerByPIId[payment.piId]?.toLowerCase() ?? "";
+        const swiftRef = payment.settlementDetails?.swiftOrUtrRef?.toLowerCase() ?? "";
+        const lcRef = payment.settlementDetails?.lcNumber?.toLowerCase() ?? "";
         const matchesSearch =
           !term ||
           payment.paymentRef.toLowerCase().includes(term) ||
           payment.instrumentType.toLowerCase().includes(term) ||
           piNo.includes(term) ||
-          customerName.includes(term);
+          customerName.includes(term) ||
+          swiftRef.includes(term) ||
+          lcRef.includes(term);
         const matchesStatus = statusFilter === "all" || payment.reconciliationStatus === statusFilter;
         const matchesInstrument = instrumentFilter === "all" || payment.instrumentType === instrumentFilter;
         const matchesCustomer =
@@ -216,6 +241,16 @@ export function PaymentsPage() {
     { key: "customer", header: "Customer", render: (payment) => customerByPIId[payment.piId] ?? "Unknown Customer" },
     { key: "instrument", header: "Instrument", render: (payment) => payment.instrumentType },
     {
+      key: "reference",
+      header: "Ref Detail",
+      render: (payment) => {
+        if (isLCInstrument(payment.instrumentType) || payment.settlementDetails?.paymentCategory === "LC") {
+          return payment.settlementDetails?.lcNumber || payment.settlementDetails?.lcSwiftRef || "LC ref pending";
+        }
+        return payment.settlementDetails?.swiftOrUtrRef || "SWIFT/UTR pending";
+      },
+    },
+    {
       key: "amount",
       header: "Amount",
       render: (payment) => `${payment.currency} ${payment.amount.toLocaleString()}`,
@@ -277,12 +312,42 @@ export function PaymentsPage() {
       return;
     }
 
+    const lcMode = isLCInstrument(newPayment.instrumentType) || newPayment.paymentCategory === "LC";
+    if (lcMode && !newPayment.lcNumber.trim()) {
+      setMessage("LC payment capture needs an LC number.");
+      return;
+    }
+    if (lcMode && !newPayment.confirmationDate) {
+      setMessage("LC payment capture needs a confirmation date.");
+      return;
+    }
+    if (!lcMode && (!newPayment.receiptDate || !newPayment.swiftOrUtrRef.trim())) {
+      setMessage("Advance/TT capture needs receipt date and SWIFT/UTR reference.");
+      return;
+    }
+
     const payment = createPayment({
       piId: selectedPI.id,
       instrumentType: newPayment.instrumentType,
       amount: newPayment.amount,
       currency: selectedPI.currency,
       fxRate: newPayment.fxRate,
+      settlementDetails: {
+        paymentCategory: lcMode ? "LC" : newPayment.paymentCategory,
+        receiptDate: newPayment.receiptDate || undefined,
+        confirmationDate: newPayment.confirmationDate || undefined,
+        swiftOrUtrRef: newPayment.swiftOrUtrRef.trim() || undefined,
+        bankName: newPayment.bankName.trim() || undefined,
+        receiptProofFile: newPayment.receiptProofFile.trim() || undefined,
+        remarks: newPayment.remarks.trim() || undefined,
+        lcNumber: newPayment.lcNumber.trim() || undefined,
+        lcIssueDate: newPayment.lcIssueDate || undefined,
+        lcExpiryDate: newPayment.lcExpiryDate || undefined,
+        lcValue: newPayment.lcValue ? Number(newPayment.lcValue) : undefined,
+        lcSwiftRef: newPayment.lcSwiftRef.trim() || undefined,
+        lcCopyFile: newPayment.lcCopyFile.trim() || undefined,
+        lcSwiftCopyFile: newPayment.lcSwiftCopyFile.trim() || undefined,
+      },
       createdBy: actorId,
       outstandingAmount: selectedPIOutstanding || getPITotal(selectedPI),
     });
@@ -296,8 +361,22 @@ export function PaymentsPage() {
     setNewPayment({
       piId: defaultPI?.id ?? "",
       instrumentType: "TT/SWIFT",
+      paymentCategory: "Advance (100%)",
       amount: defaultPI ? getPIOutstanding(defaultPI, payments) : 0,
       fxRate: 1,
+      receiptDate: todayString(),
+      confirmationDate: todayString(),
+      swiftOrUtrRef: "",
+      bankName: "",
+      receiptProofFile: "",
+      remarks: "",
+      lcNumber: "",
+      lcIssueDate: todayString(),
+      lcExpiryDate: "",
+      lcValue: "",
+      lcSwiftRef: "",
+      lcCopyFile: "",
+      lcSwiftCopyFile: "",
     });
     setPanelOpen(true);
   };
@@ -371,7 +450,7 @@ export function PaymentsPage() {
         <FilterBar
           searchValue={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search by payment ref, PI, customer or instrument"
+          searchPlaceholder="Search by payment ref, PI, customer, instrument, SWIFT/UTR or LC number"
           filters={[
             {
               id: "status",
@@ -418,7 +497,7 @@ export function PaymentsPage() {
       <SlidePanel
         open={panelOpen}
         title="Record Payment"
-        description="Create payment linked to a PI and track proof/reconciliation states."
+        description="Capture advance or LC confirmation details linked to a PI, then track proof and reconciliation."
         onClose={() => setPanelOpen(false)}
       >
         <div className="space-y-3">
@@ -452,6 +531,7 @@ export function PaymentsPage() {
                 setNewPayment((prev) => ({
                   ...prev,
                   instrumentType: event.target.value as PaymentInstrumentType,
+                  paymentCategory: isLCInstrument(event.target.value as PaymentInstrumentType) ? "LC" : prev.paymentCategory,
                 }))
               }
             >
@@ -460,6 +540,24 @@ export function PaymentsPage() {
                   {instrument}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-slate-700">Payment Class</span>
+            <select
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              value={newPayment.paymentCategory}
+              onChange={(event) =>
+                setNewPayment((prev) => ({
+                  ...prev,
+                  paymentCategory: event.target.value as "Advance (100%)" | "Advance (30%)" | "Partial" | "LC",
+                }))
+              }
+            >
+              <option value="Advance (100%)">Advance (100%)</option>
+              <option value="Advance (30%)">Advance (30%)</option>
+              <option value="Partial">Partial</option>
+              <option value="LC">LC</option>
             </select>
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -485,6 +583,145 @@ export function PaymentsPage() {
               />
             </label>
           </div>
+          {!newPaymentLcMode ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Receipt Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.receiptDate}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, receiptDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">SWIFT / UTR Ref</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.swiftOrUtrRef}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, swiftOrUtrRef: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Bank Name</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.bankName}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, bankName: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Receipt Proof File</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.receiptProofFile}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, receiptProofFile: event.target.value }))}
+                  placeholder="e.g. swift-confirmation.pdf"
+                />
+              </label>
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-sm font-medium text-slate-700">Confirmation Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.confirmationDate}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, confirmationDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-sm font-medium text-slate-700">Remarks</span>
+                <textarea
+                  rows={2}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.remarks}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, remarks: event.target.value }))}
+                />
+              </label>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Number</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.lcNumber}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcNumber: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Value</span>
+                <input
+                  type="number"
+                  min={0}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.lcValue}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcValue: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Issue Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.lcIssueDate}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcIssueDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Expiry Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.lcExpiryDate}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcExpiryDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC SWIFT Ref</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.lcSwiftRef}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcSwiftRef: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">Confirmation Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.confirmationDate}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, confirmationDate: event.target.value }))}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC Copy File</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.lcCopyFile}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcCopyFile: event.target.value }))}
+                  placeholder="e.g. lc-copy.pdf"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-700">LC SWIFT File</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.lcSwiftCopyFile}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcSwiftCopyFile: event.target.value }))}
+                  placeholder="e.g. mt700.pdf"
+                />
+              </label>
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-sm font-medium text-slate-700">Remarks</span>
+                <textarea
+                  rows={2}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={newPayment.remarks}
+                  onChange={(event) => setNewPayment((prev) => ({ ...prev, remarks: event.target.value }))}
+                />
+              </label>
+            </div>
+          )}
           {selectedPI ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
               <p>
@@ -492,6 +729,9 @@ export function PaymentsPage() {
               </p>
               <p>
                 Outstanding Before Posting: {selectedPI.currency} {selectedPIOutstanding.toLocaleString()}
+              </p>
+              <p>
+                Capture Mode: {newPaymentLcMode ? "LC Confirmation" : "Advance / Receipt"}
               </p>
               {newPayment.amount < selectedPIOutstanding ? (
                 <p className="mt-1 text-amber-700">Partial payment detected. Approval will be required.</p>

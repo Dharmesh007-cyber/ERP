@@ -15,7 +15,7 @@ import { usePaymentStore } from "../store/payment-store";
 import { useProductPricingStore } from "../store/product-pricing-store";
 import { useProformaInvoiceStore } from "../store/proforma-invoice-store";
 import { useSalesOrderStore } from "../store/order-store";
-import type { QuoteLineItem, SalesOrderComplianceStatus } from "../types/domain";
+import type { QuoteLineItem, SalesOrderComplianceStatus, SalesOrderKycChecklist } from "../types/domain";
 
 const riskFlagOptions = [
   "Partial payment pending",
@@ -29,6 +29,26 @@ const cloneLineItems = (items: QuoteLineItem[]) =>
     ...item,
     id: `so-li-${item.id}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
   }));
+
+const todayString = () => new Date().toISOString().slice(0, 10);
+
+const emptyKycChecklist = (): SalesOrderKycChecklist => ({
+  panVerified: false,
+  gstActive: false,
+  iecValid: false,
+  customerNotBlacklisted: false,
+  pricingApproved: false,
+  deliveryAddressConfirmed: false,
+});
+
+function extractKycDefaults(customer?: { complianceFields: Record<string, string> }) {
+  const compliance = customer?.complianceFields ?? {};
+  return {
+    panNumber: compliance.pan ?? "",
+    gstNumber: compliance.gstin ?? compliance.gst ?? "",
+    iecCode: compliance.iec ?? "",
+  };
+}
 
 function actorIdForRole(role: string, users: { id: string; role: string }[]) {
   return users.find((user) => user.role === role)?.id ?? users[0]?.id ?? "usr-sales-01";
@@ -83,6 +103,8 @@ export function OrderBuilderPage() {
   const initialPayment =
     initialPaymentsForPI.find((payment) => payment.id === preselectedPaymentId) ??
     initialPaymentsForPI[0];
+  const initialCustomer = initialPI ? customers.find((item) => item.id === initialPI.customerId) : undefined;
+  const initialKycDefaults = extractKycDefaults(initialCustomer);
 
   const [selectedPiId, setSelectedPiId] = useState(initialPI?.id ?? "");
   const [selectedPaymentId, setSelectedPaymentId] = useState(initialPayment?.id ?? "");
@@ -90,6 +112,25 @@ export function OrderBuilderPage() {
   const [taxAmount, setTaxAmount] = useState(initialPI?.charges.taxes ?? 0);
   const [complianceStatus, setComplianceStatus] = useState<SalesOrderComplianceStatus>("Pending");
   const [riskFlags, setRiskFlags] = useState<string[]>(defaultRiskFlagsForPayment(initialPayment));
+  const [enquiryReference, setEnquiryReference] = useState(initialPI?.commercialTerms?.orderReference ?? "");
+  const [confirmationDate, setConfirmationDate] = useState(todayString());
+  const [customerPoNumber, setCustomerPoNumber] = useState("");
+  const [panNumber, setPanNumber] = useState(initialKycDefaults.panNumber);
+  const [gstNumber, setGstNumber] = useState(initialKycDefaults.gstNumber);
+  const [iecCode, setIecCode] = useState(initialKycDefaults.iecCode);
+  const [siteAddress, setSiteAddress] = useState(initialPI?.commercialTerms?.deliveryLocation ?? "");
+  const [poConfirmationFile, setPoConfirmationFile] = useState("");
+  const [panCopyFile, setPanCopyFile] = useState("");
+  const [gstCertificateFile, setGstCertificateFile] = useState("");
+  const [iecCertificateFile, setIecCertificateFile] = useState("");
+  const [signedKycFormFile, setSignedKycFormFile] = useState("");
+  const [kycChecklist, setKycChecklist] = useState<SalesOrderKycChecklist>({
+    ...emptyKycChecklist(),
+    panVerified: Boolean(initialKycDefaults.panNumber),
+    gstActive: Boolean(initialKycDefaults.gstNumber),
+    iecValid: Boolean(initialKycDefaults.iecCode),
+    deliveryAddressConfirmed: Boolean(initialPI?.commercialTerms?.deliveryLocation),
+  });
   const [message, setMessage] = useState("");
 
   const selectedPI = proformaInvoices.find((pi) => pi.id === selectedPiId);
@@ -99,6 +140,7 @@ export function OrderBuilderPage() {
 
   const lineSubTotal = lineItems.reduce((sum, item) => sum + item.amount, 0);
   const grandTotal = lineSubTotal + taxAmount;
+  const kycChecksDone = Object.values(kycChecklist).filter(Boolean).length;
   const headerButtonClass =
     "inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50";
   const headerPrimaryButtonClass =
@@ -107,12 +149,33 @@ export function OrderBuilderPage() {
   const onPIChange = (piId: string) => {
     setSelectedPiId(piId);
     const nextPI = proformaInvoices.find((pi) => pi.id === piId);
+    const nextCustomer = nextPI ? customers.find((item) => item.id === nextPI.customerId) : undefined;
+    const nextKycDefaults = extractKycDefaults(nextCustomer);
     const nextPayments = payments.filter((payment) => payment.piId === piId);
     const nextPayment = nextPayments[0];
     setSelectedPaymentId(nextPayment?.id ?? "");
     setLineItems(nextPI ? cloneLineItems(nextPI.lineItems) : []);
     setTaxAmount(nextPI?.charges.taxes ?? 0);
     setRiskFlags(defaultRiskFlagsForPayment(nextPayment));
+    setEnquiryReference(nextPI?.commercialTerms?.orderReference ?? "");
+    setConfirmationDate(todayString());
+    setCustomerPoNumber("");
+    setPanNumber(nextKycDefaults.panNumber);
+    setGstNumber(nextKycDefaults.gstNumber);
+    setIecCode(nextKycDefaults.iecCode);
+    setSiteAddress(nextPI?.commercialTerms?.deliveryLocation ?? "");
+    setPoConfirmationFile("");
+    setPanCopyFile("");
+    setGstCertificateFile("");
+    setIecCertificateFile("");
+    setSignedKycFormFile("");
+    setKycChecklist({
+      ...emptyKycChecklist(),
+      panVerified: Boolean(nextKycDefaults.panNumber),
+      gstActive: Boolean(nextKycDefaults.gstNumber),
+      iecValid: Boolean(nextKycDefaults.iecCode),
+      deliveryAddressConfirmed: Boolean(nextPI?.commercialTerms?.deliveryLocation),
+    });
   };
 
   const toggleRiskFlag = (flag: string) => {
@@ -136,6 +199,10 @@ export function OrderBuilderPage() {
       setMessage("Order creation requires accepted PI or valid payment context.");
       return;
     }
+    if (!confirmationDate || !panNumber.trim() || !gstNumber.trim() || !iecCode.trim()) {
+      setMessage("Complete order intake date and mandatory KYC identifiers (PAN, GST, IEC).");
+      return;
+    }
 
     const order = createSalesOrder({
       piId: selectedPI.id,
@@ -147,6 +214,23 @@ export function OrderBuilderPage() {
       lineItems,
       riskFlags,
       complianceStatus,
+      kycProfile: {
+        enquiryReference: enquiryReference.trim() || undefined,
+        confirmationDate,
+        customerPoNumber: customerPoNumber.trim() || undefined,
+        panNumber: panNumber.trim(),
+        gstNumber: gstNumber.trim(),
+        iecCode: iecCode.trim(),
+        siteAddress: siteAddress.trim() || undefined,
+        documents: {
+          poConfirmationFile: poConfirmationFile.trim() || undefined,
+          panCopyFile: panCopyFile.trim() || undefined,
+          gstCertificateFile: gstCertificateFile.trim() || undefined,
+          iecCertificateFile: iecCertificateFile.trim() || undefined,
+          signedKycFormFile: signedKycFormFile.trim() || undefined,
+        },
+        checklist: { ...kycChecklist },
+      },
       createdBy: actorId,
     });
 
@@ -296,7 +380,165 @@ export function OrderBuilderPage() {
 
           <section className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
             <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">3. Risk & Compliance</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">3. Order Intake & KYC</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Capture enquiry linkage, customer PO context, and mandatory KYC details before order release.
+              </p>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">Enquiry Reference</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={enquiryReference}
+                  onChange={(event) => setEnquiryReference(event.target.value)}
+                  placeholder="ENQ-xxxx"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">Confirmation Date</span>
+                <input
+                  type="date"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={confirmationDate}
+                  onChange={(event) => setConfirmationDate(event.target.value)}
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">Customer PO Number</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={customerPoNumber}
+                  onChange={(event) => setCustomerPoNumber(event.target.value)}
+                  placeholder="Buyer PO reference"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">Delivery Site Address</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={siteAddress}
+                  onChange={(event) => setSiteAddress(event.target.value)}
+                  placeholder="Plant / warehouse destination"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">PAN Number</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={panNumber}
+                  onChange={(event) => setPanNumber(event.target.value)}
+                  placeholder="AAACF1234Z"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">GST Number</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={gstNumber}
+                  onChange={(event) => setGstNumber(event.target.value)}
+                  placeholder="36AAACF1234Z1Z5"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">IEC Code</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={iecCode}
+                  onChange={(event) => setIecCode(event.target.value)}
+                  placeholder="IEC0000000001"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-sm font-medium text-slate-700">PO / Email Confirmation File</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={poConfirmationFile}
+                  onChange={(event) => setPoConfirmationFile(event.target.value)}
+                  placeholder="Filename reference"
+                />
+              </label>
+            </div>
+
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">KYC Document References</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="text-sm font-medium text-slate-700">PAN Copy</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={panCopyFile}
+                    onChange={(event) => setPanCopyFile(event.target.value)}
+                    placeholder="PAN file name"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-sm font-medium text-slate-700">GST Certificate</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={gstCertificateFile}
+                    onChange={(event) => setGstCertificateFile(event.target.value)}
+                    placeholder="GST certificate file"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-sm font-medium text-slate-700">IEC Certificate</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={iecCertificateFile}
+                    onChange={(event) => setIecCertificateFile(event.target.value)}
+                    placeholder="IEC certificate file"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-sm font-medium text-slate-700">Signed KYC Form</span>
+                  <input
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={signedKycFormFile}
+                    onChange={(event) => setSignedKycFormFile(event.target.value)}
+                    placeholder="Signed KYC form file"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Verification Checklist</p>
+                <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600">
+                  {kycChecksDone}/{Object.keys(kycChecklist).length}
+                </span>
+              </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {([
+                  { key: "panVerified", label: "PAN verified" },
+                  { key: "gstActive", label: "GST active" },
+                  { key: "iecValid", label: "IEC valid" },
+                  { key: "customerNotBlacklisted", label: "Customer not blacklisted" },
+                  { key: "pricingApproved", label: "Pricing approved" },
+                  { key: "deliveryAddressConfirmed", label: "Delivery address confirmed" },
+                ] as const).map((item) => (
+                  <label key={item.key} className="flex items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={kycChecklist[item.key]}
+                      onChange={(event) =>
+                        setKycChecklist((prev) => ({
+                          ...prev,
+                          [item.key]: event.target.checked,
+                        }))
+                      }
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">4. Risk & Compliance</h2>
               <p className="mt-1 text-sm text-slate-600">Capture tax, compliance state, and any release blockers before routing the order for review.</p>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -336,7 +578,7 @@ export function OrderBuilderPage() {
 
         <div className="space-y-4">
           <SummaryPanel
-            title="4. Order Summary"
+            title="5. Order Summary"
             items={[
               { label: "Customer", value: customer?.displayName ?? "N/A" },
               { label: "PI", value: selectedPI?.piNo ?? "N/A" },
@@ -351,6 +593,8 @@ export function OrderBuilderPage() {
             items={[
               { label: "Risk Flags", value: riskFlags.length ? riskFlags.join(", ") : "None" },
               { label: "Compliance", value: complianceStatus },
+              { label: "KYC Checks", value: `${kycChecksDone}/${Object.keys(kycChecklist).length}` },
+              { label: "PAN / GST / IEC", value: panNumber && gstNumber && iecCode ? "Provided" : "Missing" },
               { label: "Payment Approval Required", value: selectedPayment?.approvalRequired ? "Yes" : "No" },
             ]}
           />

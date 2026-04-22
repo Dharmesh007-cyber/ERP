@@ -20,6 +20,10 @@ function actorIdForRole(role: string, users: { id: string; role: string }[]) {
   return users.find((user) => user.role === role)?.id ?? users[0]?.id ?? "usr-fin-01";
 }
 
+function isLCInstrument(instrument: string) {
+  return instrument.includes("LC") || instrument === "SBLC";
+}
+
 function daysUntil(dateText: string) {
   const target = new Date(dateText);
   const now = new Date();
@@ -110,6 +114,12 @@ export function LCPage() {
     issuingBank: "State Bank Trade Finance",
     expiryDate: "2026-05-30",
     terms: "Sight LC, standard documentation required.",
+    lcNumber: initialPayment?.settlementDetails?.lcNumber ?? "",
+    issueDate: initialPayment?.settlementDetails?.lcIssueDate ?? "",
+    swiftRef: initialPayment?.settlementDetails?.lcSwiftRef ?? "",
+    confirmedDate: initialPayment?.settlementDetails?.confirmationDate ?? "",
+    lcCopyFile: initialPayment?.settlementDetails?.lcCopyFile ?? "",
+    swiftCopyFile: initialPayment?.settlementDetails?.lcSwiftCopyFile ?? "",
   });
 
   const expiringCases = useMemo(
@@ -225,6 +235,11 @@ export function LCPage() {
       ),
     },
     { key: "paymentRef", header: "Payment Ref", render: (lcCase) => lcCase.paymentRef },
+    {
+      key: "lcRef",
+      header: "LC Ref",
+      render: (lcCase) => lcCase.referenceDetails?.lcNumber || lcCase.referenceDetails?.swiftRef || "Pending",
+    },
     { key: "pi", header: "PI", render: (lcCase) => piById[lcCase.piId]?.piNo ?? "N/A" },
     { key: "customer", header: "Customer", render: (lcCase) => customerById[lcCase.customerId] ?? "N/A" },
     { key: "bank", header: "Issuing Bank", render: (lcCase) => lcCase.issuingBank },
@@ -269,6 +284,11 @@ export function LCPage() {
       setMessage("Selected payment is missing linked PI context.");
       return;
     }
+    const lcInstrument = isLCInstrument(payment.instrumentType) || payment.settlementDetails?.paymentCategory === "LC";
+    if (lcInstrument && !newLC.lcNumber.trim()) {
+      setMessage("LC case creation needs LC number.");
+      return;
+    }
 
     const lcCase = createLCCase({
       paymentId: payment.id,
@@ -280,6 +300,14 @@ export function LCPage() {
       issuingBank: newLC.issuingBank,
       expiryDate: newLC.expiryDate,
       terms: newLC.terms,
+      referenceDetails: {
+        lcNumber: newLC.lcNumber.trim() || undefined,
+        issueDate: newLC.issueDate || undefined,
+        swiftRef: newLC.swiftRef.trim() || undefined,
+        confirmedDate: newLC.confirmedDate || undefined,
+        lcCopyFile: newLC.lcCopyFile.trim() || undefined,
+        swiftCopyFile: newLC.swiftCopyFile.trim() || undefined,
+      },
       actorId,
     });
     setPanelOpen(false);
@@ -406,7 +434,7 @@ export function LCPage() {
       <SlidePanel
         open={panelOpen}
         title="Create LC Case"
-        description="Link an LC case to a posted payment and initialize milestone/checklist tracking."
+        description="Link an LC case to payment context, capture LC references, and initialize milestone/checklist tracking."
         onClose={() => setPanelOpen(false)}
       >
         <div className="space-y-3">
@@ -415,7 +443,20 @@ export function LCPage() {
             <select
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               value={newLC.paymentId}
-              onChange={(event) => setNewLC((prev) => ({ ...prev, paymentId: event.target.value }))}
+              onChange={(event) => {
+                const nextPayment = paymentById[event.target.value];
+                setNewLC((prev) => ({
+                  ...prev,
+                  paymentId: event.target.value,
+                  lcNumber: nextPayment?.settlementDetails?.lcNumber ?? prev.lcNumber,
+                  issueDate: nextPayment?.settlementDetails?.lcIssueDate ?? prev.issueDate,
+                  expiryDate: nextPayment?.settlementDetails?.lcExpiryDate ?? prev.expiryDate,
+                  swiftRef: nextPayment?.settlementDetails?.lcSwiftRef ?? prev.swiftRef,
+                  confirmedDate: nextPayment?.settlementDetails?.confirmationDate ?? prev.confirmedDate,
+                  lcCopyFile: nextPayment?.settlementDetails?.lcCopyFile ?? prev.lcCopyFile,
+                  swiftCopyFile: nextPayment?.settlementDetails?.lcSwiftCopyFile ?? prev.swiftCopyFile,
+                }));
+              }}
             >
               {eligiblePayments.map((payment) => {
                 const pi = piById[payment.piId];
@@ -444,6 +485,60 @@ export function LCPage() {
               onChange={(event) => setNewLC((prev) => ({ ...prev, expiryDate: event.target.value }))}
             />
           </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block space-y-1">
+              <span className="text-sm font-medium text-slate-700">LC Number</span>
+              <input
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={newLC.lcNumber}
+                onChange={(event) => setNewLC((prev) => ({ ...prev, lcNumber: event.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium text-slate-700">Issue Date</span>
+              <input
+                type="date"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={newLC.issueDate}
+                onChange={(event) => setNewLC((prev) => ({ ...prev, issueDate: event.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium text-slate-700">LC SWIFT Ref</span>
+              <input
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={newLC.swiftRef}
+                onChange={(event) => setNewLC((prev) => ({ ...prev, swiftRef: event.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium text-slate-700">Confirmed On</span>
+              <input
+                type="date"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={newLC.confirmedDate}
+                onChange={(event) => setNewLC((prev) => ({ ...prev, confirmedDate: event.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium text-slate-700">LC Copy File</span>
+              <input
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={newLC.lcCopyFile}
+                onChange={(event) => setNewLC((prev) => ({ ...prev, lcCopyFile: event.target.value }))}
+                placeholder="lc-copy.pdf"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium text-slate-700">LC SWIFT File</span>
+              <input
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={newLC.swiftCopyFile}
+                onChange={(event) => setNewLC((prev) => ({ ...prev, swiftCopyFile: event.target.value }))}
+                placeholder="mt700.pdf"
+              />
+            </label>
+          </div>
           <label className="block space-y-1">
             <span className="text-sm font-medium text-slate-700">Terms</span>
             <textarea

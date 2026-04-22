@@ -95,6 +95,31 @@ export type LeadStage =
   | "Converted"
   | "Dormant";
 
+export type LeadCustomerLifecycle = "Prospect" | "Active" | "Inactive";
+export type LeadBusinessType = "Manufacturer" | "Trader" | "Distributor" | "Other";
+export type LeadIndustrySegment = "Glass" | "Ceramic" | "Construction" | "Chemicals" | "Other";
+export type LeadFollowUpMode = "Call" | "Email" | "Meeting" | "WhatsApp";
+
+export interface LeadEnquiryProfile {
+  parentGroup?: string;
+  address?: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  customerLifecycle?: LeadCustomerLifecycle;
+  businessType?: LeadBusinessType;
+  industry?: LeadIndustrySegment;
+  businessSummary?: string;
+  requestedProduct?: string;
+  annualDemandMt?: number;
+  expectedDeliveryDate?: string;
+  deliveryLocation?: string;
+  preferredPaymentTerms?: string;
+  sourceChannel?: string;
+  enquiryReceivedOn?: string;
+  followUpMode?: LeadFollowUpMode;
+}
+
 export interface Lead {
   id: string;
   companyName: string;
@@ -106,6 +131,7 @@ export interface Lead {
   nextFollowUp: string;
   lastInteractionAt: string;
   notes: string;
+  enquiryProfile?: LeadEnquiryProfile;
   convertedCustomerId?: string;
 }
 
@@ -260,6 +286,21 @@ export interface PIEmailLogEntry {
   status: "Sent" | "Failed";
 }
 
+export interface PICommercialTerms {
+  orderReference?: string;
+  billToName?: string;
+  billToTaxId?: string;
+  billingAddress?: string;
+  deliveryLocation?: string;
+  destinationCountry?: string;
+  incoterm?: "CIF" | "FOB" | "CFR" | "EXW" | "DAP";
+  portOfLoading?: string;
+  portOfDischarge?: string;
+  finalDestination?: string;
+  paymentTerms?: string;
+  validityDays?: number;
+}
+
 export interface ProformaInvoice {
   id: string;
   piNo: string;
@@ -273,6 +314,7 @@ export interface ProformaInvoice {
   status: PIStatus;
   acceptanceState: PIAcceptanceState;
   emailLog: PIEmailLogEntry[];
+  commercialTerms?: PICommercialTerms;
   createdBy: string;
   updatedAt: string;
 }
@@ -311,6 +353,23 @@ export interface PaymentProofFile {
   note?: string;
 }
 
+export interface PaymentSettlementDetails {
+  paymentCategory?: "Advance (100%)" | "Advance (30%)" | "Partial" | "LC";
+  receiptDate?: string;
+  confirmationDate?: string;
+  swiftOrUtrRef?: string;
+  bankName?: string;
+  receiptProofFile?: string;
+  remarks?: string;
+  lcNumber?: string;
+  lcIssueDate?: string;
+  lcExpiryDate?: string;
+  lcValue?: number;
+  lcSwiftRef?: string;
+  lcCopyFile?: string;
+  lcSwiftCopyFile?: string;
+}
+
 export interface Payment {
   id: string;
   paymentRef: string;
@@ -322,6 +381,7 @@ export interface Payment {
   partialPayment: boolean;
   approvalRequired: boolean;
   proofFiles: PaymentProofFile[];
+  settlementDetails?: PaymentSettlementDetails;
   reconciliationStatus: PaymentReconciliationStatus;
   postedAt: string;
   createdBy: string;
@@ -390,6 +450,14 @@ export interface LCCase {
   utilization: number;
   availableBalance: number;
   milestone: LCMilestone;
+  referenceDetails?: {
+    lcNumber?: string;
+    issueDate?: string;
+    swiftRef?: string;
+    confirmedDate?: string;
+    lcCopyFile?: string;
+    swiftCopyFile?: string;
+  };
   amendments: LCAmendment[];
   checklistItems: LCChecklistItem[];
   alerts: LCAlert[];
@@ -450,6 +518,35 @@ export type SalesOrderStatus =
 
 export type SalesOrderComplianceStatus = "Pending" | "Cleared" | "Blocked";
 
+export interface SalesOrderKycDocuments {
+  poConfirmationFile?: string;
+  panCopyFile?: string;
+  gstCertificateFile?: string;
+  iecCertificateFile?: string;
+  signedKycFormFile?: string;
+}
+
+export interface SalesOrderKycChecklist {
+  panVerified: boolean;
+  gstActive: boolean;
+  iecValid: boolean;
+  customerNotBlacklisted: boolean;
+  pricingApproved: boolean;
+  deliveryAddressConfirmed: boolean;
+}
+
+export interface SalesOrderKycProfile {
+  enquiryReference?: string;
+  confirmationDate?: string;
+  customerPoNumber?: string;
+  panNumber?: string;
+  gstNumber?: string;
+  iecCode?: string;
+  siteAddress?: string;
+  documents: SalesOrderKycDocuments;
+  checklist: SalesOrderKycChecklist;
+}
+
 export interface SalesOrder {
   id: string;
   orderNo: string;
@@ -462,6 +559,7 @@ export interface SalesOrder {
   lineItems: QuoteLineItem[];
   riskFlags: string[];
   complianceStatus: SalesOrderComplianceStatus;
+  kycProfile?: SalesOrderKycProfile;
   approvalTrail: QuoteApprovalStep[];
   status: SalesOrderStatus;
   releasedAt?: string;

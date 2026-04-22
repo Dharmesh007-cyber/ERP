@@ -32,6 +32,7 @@ interface CreateLCCaseInput {
   issuingBank: string;
   expiryDate: string;
   terms: string;
+  referenceDetails?: LCCase["referenceDetails"];
   actorId: string;
 }
 
@@ -77,6 +78,7 @@ export const useLCStore = createWithEqualityFn<LCStoreState>()(
           utilization: 0,
           availableBalance: input.amount,
           milestone: "LC Received",
+          referenceDetails: input.referenceDetails ?? {},
           amendments: [],
           checklistItems: [
             { id: makeId("lc-chk"), label: "Commercial Invoice", dueDate: dateOffset(7), status: "Pending" },

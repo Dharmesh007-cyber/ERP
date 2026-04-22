@@ -34,7 +34,7 @@ export function AppShell() {
   const currentTitle = routeLabelForPath(location.pathname);
   const isOrderContextPath = useMemo(
     () =>
-      /^\/(orders|proforma-invoices|payments|lc|acknowledgements|fulfilment|shipments|documents|archive)(\/|$)/.test(
+      /^\/(orders|vendor-po|vendor-payments|proforma-invoices|payments|lc|acknowledgements|fulfilment|shipments|vessel-tracker|documents|commercial-invoices|archive|audit)(\/|$)/.test(
         location.pathname,
       ),
     [location.pathname],
@@ -86,6 +86,8 @@ export function AppShell() {
         : undefined) ?? acknowledgements.find((acknowledgement) => acknowledgement.piId === activeOrder.piId);
 
     map.set("/orders", appendOrderContext(`/orders/${activeOrder.id}`));
+    map.set("/vendor-po", appendOrderContext(`/vendor-po?orderId=${encodeURIComponent(activeOrder.id)}`));
+    map.set("/vendor-payments", appendOrderContext(`/vendor-payments?orderId=${encodeURIComponent(activeOrder.id)}`));
     map.set("/proforma-invoices", appendOrderContext(`/proforma-invoices/${activeOrder.piId}`));
     map.set(
       "/payments",
@@ -117,12 +119,22 @@ export function AppShell() {
         : `/shipments/new?orderId=${encodeURIComponent(activeOrder.id)}`,
     );
     map.set(
+      "/vessel-tracker",
+      latestShipmentForOrder
+        ? appendOrderContext(`/vessel-tracker?shipmentId=${encodeURIComponent(latestShipmentForOrder.id)}`)
+        : appendOrderContext("/vessel-tracker"),
+    );
+    map.set(
       "/documents",
       latestShipmentForOrder
         ? appendOrderContext(`/documents/${latestShipmentForOrder.id}`)
         : appendOrderContext("/documents"),
     );
+    map.set("/commercial-invoices", appendOrderContext("/commercial-invoices"));
     map.set("/archive", appendOrderContext("/archive"));
+    map.set("/audit/sales", appendOrderContext("/audit/sales"));
+    map.set("/audit/finance", appendOrderContext("/audit/finance"));
+    map.set("/audit/documentation", appendOrderContext("/audit/documentation"));
 
     return map;
   }, [acknowledgements, activeOrder, lcCases, shipments, showOrderTimeline]);
@@ -181,7 +193,7 @@ export function AppShell() {
             {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
         </div>
-        <nav className="sidebar-scroll flex-1 space-y-2 overflow-y-auto px-3 py-4">
+        <nav className="sidebar-scroll flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
           {visibleSidebarGroups.map((group) => {
             const flowIndex = flowIndexByGroupId.get(group.id);
             const showFlowRailForGroup = showOrderTimeline && flowIndex !== undefined;
@@ -235,11 +247,16 @@ export function AppShell() {
                       key={route.path}
                       to={resolveSidebarTarget(route.path)}
                       className={cn(
-                        "block rounded-lg px-2 py-1.5 text-sm transition",
+                        "flex h-9 items-center rounded-lg px-2 text-sm transition",
                         active ? "bg-cyan-500/20 text-cyan-200" : "text-slate-200 hover:bg-slate-800",
                       )}
+                      title={route.title}
                     >
-                      {sidebarCollapsed ? route.title.slice(0, 1) : route.title}
+                      {sidebarCollapsed ? (
+                        route.title.slice(0, 1)
+                      ) : (
+                        <span className="truncate">{route.title}</span>
+                      )}
                     </Link>
                   );
                 })}

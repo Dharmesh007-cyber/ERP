@@ -22,6 +22,7 @@ interface CreatePaymentInput {
   amount: number;
   currency: "USD" | "INR" | "EUR";
   fxRate: number;
+  settlementDetails?: Payment["settlementDetails"];
   createdBy: string;
   outstandingAmount: number;
 }
@@ -56,6 +57,7 @@ export const usePaymentStore = createWithEqualityFn<PaymentStoreState>()(
           partialPayment: partial,
           approvalRequired: partial,
           proofFiles: [],
+          settlementDetails: input.settlementDetails ?? {},
           reconciliationStatus: partial ? "Partial" : "Posted",
           postedAt: nowString(),
           createdBy: input.createdBy,

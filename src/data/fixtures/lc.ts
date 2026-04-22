@@ -17,6 +17,14 @@ export const seedLCCases: LCCase[] = [
     utilization: 55,
     availableBalance: 112500,
     milestone: "Expiring Soon",
+    referenceDetails: {
+      lcNumber: "LC/2026/00345",
+      issueDate: "2026-02-20",
+      swiftRef: "MT700-REF-00345",
+      confirmedDate: "2026-02-22",
+      lcCopyFile: "lc-00345.pdf",
+      swiftCopyFile: "lc-swift-00345.pdf",
+    },
     amendments: [
       {
         id: "lc-amd-001",
@@ -60,6 +68,14 @@ export const seedLCCases: LCCase[] = [
     utilization: 30,
     availableBalance: 53872,
     milestone: "Negotiation",
+    referenceDetails: {
+      lcNumber: "LC/2026/00410",
+      issueDate: "2026-03-01",
+      swiftRef: "MT700-REF-00410",
+      confirmedDate: "2026-03-03",
+      lcCopyFile: "lc-00410.pdf",
+      swiftCopyFile: "lc-swift-00410.pdf",
+    },
     amendments: [],
     checklistItems: [
       { id: "lc-chk-005", label: "Commercial Invoice", dueDate: "2026-04-04", status: "Ready" },

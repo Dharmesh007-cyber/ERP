@@ -31,6 +31,7 @@ const docsAndFinanceRoles: DemoRole[] = [
   "sales_head",
   "admin",
 ];
+const procurementRoles: DemoRole[] = ["sales_manager", "sales_head", "finance_team", "logistics_team", "operations_team", "admin"];
 
 export const appRoutes: AppRoute[] = [
   {
@@ -48,6 +49,14 @@ export const appRoutes: AppRoute[] = [
     roles: ["sales_head", "finance_team", "admin"],
     sidebar: true,
     description: "Cross-module pending approvals and decision context.",
+  },
+  {
+    path: "/workflow",
+    title: "Workflow Control Tower",
+    section: "home",
+    roles: allRoles,
+    sidebar: true,
+    description: "End-to-end stage map, ownership and handoff checkpoints.",
   },
   {
     path: "/crm/customers",
@@ -218,6 +227,54 @@ export const appRoutes: AppRoute[] = [
     description: "Risk checks, approval rail and release checkpoints.",
   },
   {
+    path: "/vendor-po",
+    title: "Vendor PO",
+    section: "execution",
+    roles: procurementRoles,
+    sidebar: true,
+    description: "Vendor purchase order register linked to sales orders.",
+  },
+  {
+    path: "/vendor-po/new",
+    title: "New Vendor PO",
+    section: "execution",
+    roles: procurementRoles,
+    sidebar: false,
+    description: "Capture supplier, packing and shipment route details.",
+  },
+  {
+    path: "/vendor-po/:vendorPoId",
+    title: "Vendor PO Detail",
+    section: "execution",
+    roles: procurementRoles,
+    sidebar: false,
+    description: "Vendor PO line details and procurement checkpoints.",
+  },
+  {
+    path: "/vendor-payments",
+    title: "Vendor Payments",
+    section: "execution",
+    roles: procurementRoles,
+    sidebar: true,
+    description: "Supplier payment register with references and reconciliation state.",
+  },
+  {
+    path: "/vendor-payments/new",
+    title: "New Vendor Payment",
+    section: "execution",
+    roles: procurementRoles,
+    sidebar: false,
+    description: "Capture vendor payment mode, reference and proof metadata.",
+  },
+  {
+    path: "/vendor-payments/:vendorPaymentId",
+    title: "Vendor Payment Detail",
+    section: "execution",
+    roles: procurementRoles,
+    sidebar: false,
+    description: "Vendor payment detail and linked procurement references.",
+  },
+  {
     path: "/fulfilment",
     title: "Dispatch Planning",
     section: "execution",
@@ -258,6 +315,14 @@ export const appRoutes: AppRoute[] = [
     description: "Tracking IDs, partner details and closure timeline.",
   },
   {
+    path: "/vessel-tracker",
+    title: "Vessel Tracker",
+    section: "execution",
+    roles: ["logistics_team", "operations_team", "sales_manager", "sales_head", "finance_team", "admin"],
+    sidebar: true,
+    description: "Dedicated movement tracker with route and live milestone feed.",
+  },
+  {
     path: "/documents",
     title: "Post-Shipment Documents",
     section: "documentation",
@@ -272,6 +337,22 @@ export const appRoutes: AppRoute[] = [
     roles: docsAndFinanceRoles,
     sidebar: false,
     description: "Versioned shipment document cards and sign-off status.",
+  },
+  {
+    path: "/commercial-invoices",
+    title: "Commercial Invoices",
+    section: "documentation",
+    roles: docsAndFinanceRoles,
+    sidebar: true,
+    description: "Commercial invoice register and shipment-linked detail view.",
+  },
+  {
+    path: "/commercial-invoices/:invoiceId",
+    title: "Commercial Invoice Detail",
+    section: "documentation",
+    roles: docsAndFinanceRoles,
+    sidebar: false,
+    description: "Invoice lines, terms and export-ready commercial details.",
   },
   {
     path: "/archive",
@@ -290,6 +371,30 @@ export const appRoutes: AppRoute[] = [
     description: "Hierarchy path and immutable audit event timeline.",
   },
   {
+    path: "/audit/sales",
+    title: "Sales Audit",
+    section: "documentation",
+    roles: docsAndFinanceRoles,
+    sidebar: true,
+    description: "Audit events for leads, quotes and sales orders.",
+  },
+  {
+    path: "/audit/finance",
+    title: "Finance Audit",
+    section: "documentation",
+    roles: docsAndFinanceRoles,
+    sidebar: true,
+    description: "Audit events for payments, LC cases and acknowledgements.",
+  },
+  {
+    path: "/audit/documentation",
+    title: "Documentation Audit",
+    section: "documentation",
+    roles: docsAndFinanceRoles,
+    sidebar: true,
+    description: "Audit events for document packs and archive operations.",
+  },
+  {
     path: "/reports",
     title: "Reports & Dashboards",
     section: "insights",
@@ -304,6 +409,38 @@ export const appRoutes: AppRoute[] = [
     roles: ["sales_manager", "sales_head", "finance_team", "admin"],
     sidebar: false,
     description: "Customer trend and transaction-level history view.",
+  },
+  {
+    path: "/reports/enquiries",
+    title: "Sales Enquiry Report",
+    section: "insights",
+    roles: allRoles,
+    sidebar: false,
+    description: "Enquiry register with stage and follow-up breakdown.",
+  },
+  {
+    path: "/reports/vessels",
+    title: "Vessel Information Report",
+    section: "insights",
+    roles: allRoles,
+    sidebar: false,
+    description: "Shipment movement and ETA report by vessel/mode.",
+  },
+  {
+    path: "/reports/enquiry-rejections",
+    title: "Enquiry Rejection Report",
+    section: "insights",
+    roles: allRoles,
+    sidebar: false,
+    description: "Dormant or dropped enquiries with reasons and ownership.",
+  },
+  {
+    path: "/reports/enquiry-trend",
+    title: "Monthly Enquiry Trend",
+    section: "insights",
+    roles: allRoles,
+    sidebar: false,
+    description: "Monthly trend of enquiry volume, quality and conversion.",
   },
   {
     path: "/admin",
@@ -371,7 +508,7 @@ export function sidebarRoutesBySection(role: DemoRole) {
 }
 
 const sidebarFlowConfig: Array<{ id: string; label: string; progression: boolean; paths: string[] }> = [
-  { id: "workspace", label: "Home", progression: false, paths: ["/dashboard", "/approvals"] },
+  { id: "workspace", label: "Home", progression: false, paths: ["/dashboard", "/approvals", "/workflow"] },
   {
     id: "setup",
     label: "Commercial Rules",
@@ -381,6 +518,7 @@ const sidebarFlowConfig: Array<{ id: string; label: string; progression: boolean
   { id: "leads-customers", label: "Leads / Customers", progression: false, paths: ["/crm/leads", "/crm/customers"] },
   { id: "quotations", label: "Quotations", progression: false, paths: ["/quotes"] },
   { id: "orders", label: "Orders", progression: false, paths: ["/orders"] },
+  { id: "procurement", label: "Procurement", progression: true, paths: ["/vendor-po", "/vendor-payments"] },
   { id: "proforma-invoices", label: "Proforma Invoices", progression: true, paths: ["/proforma-invoices"] },
   {
     id: "payments-lc-ack",
@@ -389,9 +527,14 @@ const sidebarFlowConfig: Array<{ id: string; label: string; progression: boolean
     paths: ["/payments", "/lc", "/acknowledgements"],
   },
   { id: "fulfilment", label: "Dispatch Planning", progression: true, paths: ["/fulfilment"] },
-  { id: "shipments", label: "Shipments", progression: true, paths: ["/shipments"] },
-  { id: "documents", label: "Documents", progression: true, paths: ["/documents"] },
-  { id: "archive", label: "Archive", progression: true, paths: ["/archive"] },
+  { id: "shipments", label: "Shipments", progression: true, paths: ["/shipments", "/vessel-tracker"] },
+  { id: "documents", label: "Documents", progression: true, paths: ["/documents", "/commercial-invoices"] },
+  {
+    id: "archive",
+    label: "Archive",
+    progression: true,
+    paths: ["/archive", "/audit/sales", "/audit/finance", "/audit/documentation"],
+  },
   { id: "insights", label: "Insights", progression: false, paths: ["/reports"] },
   { id: "admin", label: "Administration", progression: false, paths: ["/admin"] },
 ];

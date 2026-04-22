@@ -3,7 +3,7 @@ import { createWithEqualityFn } from "zustand/traditional";
 import { persist } from "zustand/middleware";
 
 import { seedPIActivities, seedProformaInvoices } from "../data/fixtures/proforma-invoices";
-import type { PIActivity, ProformaInvoice, Quote, QuoteLineItem } from "../types/domain";
+import type { PIActivity, PICommercialTerms, ProformaInvoice, Quote, QuoteLineItem } from "../types/domain";
 
 const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 const nowString = () => new Date().toISOString().slice(0, 16).replace("T", " ");
@@ -23,6 +23,7 @@ interface CreatePIFromQuoteInput {
   charges: ProformaInvoice["charges"];
   packingInstructions: string;
   specialInstructions: string;
+  commercialTerms?: PICommercialTerms;
 }
 
 interface ProformaInvoiceStoreState {
@@ -50,6 +51,7 @@ function normalizeInvoice(invoice: ProformaInvoice): ProformaInvoice {
     lineItems: Array.isArray(invoice.lineItems) ? invoice.lineItems : [],
     charges: invoice.charges ?? defaultCharges,
     emailLog: Array.isArray(invoice.emailLog) ? invoice.emailLog : [],
+    commercialTerms: invoice.commercialTerms ?? {},
   };
 }
 
@@ -82,6 +84,7 @@ export const useProformaInvoiceStore = createWithEqualityFn<ProformaInvoiceStore
           status: "Draft",
           acceptanceState: "Pending",
           emailLog: [],
+          commercialTerms: input.commercialTerms ?? {},
           createdBy: input.createdBy,
           updatedAt: nowString(),
         };

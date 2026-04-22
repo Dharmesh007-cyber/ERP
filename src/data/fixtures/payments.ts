@@ -11,6 +11,15 @@ export const seedPayments: Payment[] = [
     fxRate: 1,
     partialPayment: true,
     approvalRequired: true,
+    settlementDetails: {
+      paymentCategory: "Partial",
+      receiptDate: "2026-03-12",
+      confirmationDate: "2026-03-12",
+      swiftOrUtrRef: "SWIFT-TRX-889122",
+      bankName: "Axis Bank Trade Desk",
+      receiptProofFile: "swift-slip-044.pdf",
+      remarks: "Partial remittance received pending remaining 40%.",
+    },
     proofFiles: [
       {
         id: "pay-proof-001",
@@ -35,6 +44,15 @@ export const seedPayments: Payment[] = [
     fxRate: 1,
     partialPayment: false,
     approvalRequired: false,
+    settlementDetails: {
+      paymentCategory: "Advance (100%)",
+      receiptDate: "2026-03-12",
+      confirmationDate: "2026-03-12",
+      swiftOrUtrRef: "CAD-REMIT-7745",
+      bankName: "Emirates NBD",
+      receiptProofFile: "cad-receipt-045.pdf",
+      remarks: "Full advance received and reconciled.",
+    },
     proofFiles: [
       {
         id: "pay-proof-002",

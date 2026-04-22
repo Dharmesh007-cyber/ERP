@@ -9,6 +9,7 @@ import type {
   SalesOrder,
   SalesOrderActivity,
   SalesOrderComplianceStatus,
+  SalesOrderKycProfile,
 } from "../types/domain";
 
 const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -49,6 +50,7 @@ interface CreateSalesOrderInput {
   lineItems: QuoteLineItem[];
   riskFlags: string[];
   complianceStatus: SalesOrderComplianceStatus;
+  kycProfile?: SalesOrderKycProfile;
   createdBy: string;
 }
 
@@ -81,6 +83,7 @@ export const useSalesOrderStore = createWithEqualityFn<SalesOrderStoreState>()(
           lineItems: input.lineItems,
           riskFlags: input.riskFlags,
           complianceStatus: input.complianceStatus,
+          kycProfile: input.kycProfile,
           approvalTrail: initialApprovalTrail(),
           status: "Draft",
           createdBy: input.createdBy,
