@@ -67,6 +67,14 @@ export const appRoutes: AppRoute[] = [
     description: "Customer accounts, ownership and commercial profile.",
   },
   {
+    path: "/crm/customers/new",
+    title: "New Customer",
+    section: "sales",
+    roles: ["sales_manager", "sales_head", "admin"],
+    sidebar: false,
+    description: "Create a new customer with intake profile and enquiry context.",
+  },
+  {
     path: "/crm/customers/:customerId",
     title: "Customer Detail",
     section: "sales",
@@ -99,12 +107,28 @@ export const appRoutes: AppRoute[] = [
     description: "SKU master and commercial product metadata.",
   },
   {
+    path: "/products/catalog/new",
+    title: "New Product",
+    section: "sales",
+    roles: [...salesRoles, "finance_team", "admin"],
+    sidebar: false,
+    description: "Create SKU master record for use across workflows.",
+  },
+  {
     path: "/products/pricing",
     title: "Pricing Rules",
     section: "sales",
     roles: ["sales_head", "finance_team", "admin"],
     sidebar: true,
     description: "Customer/tier pricing rules and currency configuration.",
+  },
+  {
+    path: "/products/pricing/new",
+    title: "New Pricing Rule",
+    section: "sales",
+    roles: ["sales_head", "finance_team", "admin"],
+    sidebar: false,
+    description: "Create a new pricing contract rule.",
   },
   {
     path: "/quotes",
@@ -163,6 +187,14 @@ export const appRoutes: AppRoute[] = [
     description: "Payment register, proof metadata and reconciliation.",
   },
   {
+    path: "/payments/new",
+    title: "New Payment",
+    section: "finance",
+    roles: financeRoles,
+    sidebar: false,
+    description: "Record a payment against a proforma invoice.",
+  },
+  {
     path: "/payments/:paymentId",
     title: "Payment Detail",
     section: "finance",
@@ -179,6 +211,14 @@ export const appRoutes: AppRoute[] = [
     description: "LC case monitoring and milestone tracking.",
   },
   {
+    path: "/lc/new",
+    title: "New LC Case",
+    section: "finance",
+    roles: ["finance_team", "logistics_team", "admin"],
+    sidebar: false,
+    description: "Create a new LC case linked to payment context.",
+  },
+  {
     path: "/lc/:lcId",
     title: "LC Detail",
     section: "finance",
@@ -193,6 +233,14 @@ export const appRoutes: AppRoute[] = [
     roles: ["finance_team", "admin"],
     sidebar: true,
     description: "Acknowledgement list with approval and dispatch status.",
+  },
+  {
+    path: "/acknowledgements/new",
+    title: "New Receipt Acknowledgement",
+    section: "finance",
+    roles: ["finance_team", "admin"],
+    sidebar: false,
+    description: "Generate a receipt acknowledgement from a posted payment.",
   },
   {
     path: "/acknowledgements/:ackId",
@@ -449,6 +497,22 @@ export const appRoutes: AppRoute[] = [
     roles: ["admin"],
     sidebar: true,
     description: "Users, workflow rules, integrations and system health.",
+  },
+  {
+    path: "/admin/users/new",
+    title: "Create User",
+    section: "admin",
+    roles: ["admin"],
+    sidebar: false,
+    description: "Create a new admin user with role access.",
+  },
+  {
+    path: "/admin/rules/new",
+    title: "Add Approval Rule",
+    section: "admin",
+    roles: ["admin"],
+    sidebar: false,
+    description: "Add a new approval rule used across sales workflows.",
   },
 ];
 

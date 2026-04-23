@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import { crmUsers, seedCustomers, seedInteractions, seedLeads } from "../data/fixtures/crm";
 import type {
   Customer,
+  CustomerIntake,
   CustomerStatus,
   Interaction,
   Lead,
@@ -27,6 +28,49 @@ const nowString = () => new Date().toISOString().slice(0, 16).replace("T", " ");
 const todayString = () => new Date().toISOString().slice(0, 10);
 const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
+function compactIntake(raw: CustomerIntake): CustomerIntake | undefined {
+  const out: CustomerIntake = {};
+  (Object.entries(raw) as [keyof CustomerIntake, CustomerIntake[keyof CustomerIntake]][]).forEach(
+    ([key, value]) => {
+      if (value === undefined || value === "") {
+        return;
+      }
+      if (typeof value === "number" && !Number.isFinite(value)) {
+        return;
+      }
+      (out as Record<string, unknown>)[key] = value;
+    },
+  );
+  return Object.keys(out).length ? out : undefined;
+}
+
+function leadToCustomerIntake(lead: Lead, profile?: LeadEnquiryProfile): CustomerIntake {
+  if (!profile) {
+    return {
+      nextFollowUp: lead.nextFollowUp,
+      enquirySource: lead.source,
+      intakeNotes: lead.notes,
+    };
+  }
+  return {
+    parentGroup: profile.parentGroup,
+    streetAddress: profile.address,
+    lifecycleTier: profile.customerLifecycle,
+    businessType: profile.businessType,
+    industry: profile.industry,
+    businessSummary: profile.businessSummary,
+    primaryMaterial: profile.requestedProduct,
+    annualDemandMt: profile.annualDemandMt,
+    expectedDeliveryDate: profile.expectedDeliveryDate,
+    deliveryLocation: profile.deliveryLocation,
+    enquirySource: profile.sourceChannel ?? lead.source,
+    enquiryReceivedOn: profile.enquiryReceivedOn,
+    nextFollowUp: lead.nextFollowUp,
+    followUpMode: profile.followUpMode,
+    intakeNotes: lead.notes,
+  };
+}
+
 interface CreateCustomerInput {
   legalName: string;
   displayName: string;
@@ -34,6 +78,8 @@ interface CreateCustomerInput {
   ownerId: string;
   paymentTerms: string;
   kycStatus: Customer["kycStatus"];
+  contactInfo?: Customer["contactInfo"];
+  intake?: CustomerIntake;
 }
 
 interface CreateLeadInput {
@@ -83,25 +129,25 @@ export const useCrmStore = createWithEqualityFn<CrmStoreState>()(
       interactions: seedInteractions,
       createCustomer: (input) => {
         const nextCode = `CUS-${String(get().customers.length + 1).padStart(3, "0")}`;
+        const contactInfo = input.contactInfo ?? { primaryName: "", email: "", phone: "" };
+        const intake = input.intake ? compactIntake(input.intake) : undefined;
+        const delivery = intake?.deliveryLocation?.trim();
         const customer: Customer = {
           id: makeId("cust"),
           code: nextCode,
           legalName: input.legalName,
           displayName: input.displayName,
           country: input.country,
-          contactInfo: {
-            primaryName: "",
-            email: "",
-            phone: "",
-          },
+          contactInfo,
           kycStatus: input.kycStatus,
           paymentTerms: input.paymentTerms,
           rebateApplicable: false,
-          portsOfDelivery: [],
+          portsOfDelivery: delivery ? [delivery] : [],
           commitmentsByMonth: [],
           complianceFields: {},
           ownerId: input.ownerId,
           status: "Draft",
+          intake,
         };
 
         set((state) => ({ customers: [customer, ...state.customers] }));
@@ -223,25 +269,25 @@ export const useCrmStore = createWithEqualityFn<CrmStoreState>()(
           return state.customers.find((item) => item.id === lead.convertedCustomerId);
         }
 
+        const profile = lead.enquiryProfile;
+        const paymentTerms = profile?.preferredPaymentTerms?.trim() || "Advance";
+        const intakeRaw = leadToCustomerIntake(lead, profile);
         const customer = get().createCustomer({
           legalName: lead.companyName,
           displayName: lead.companyName,
           country: lead.country,
           ownerId: lead.ownerId,
-          paymentTerms: "Advance",
+          paymentTerms,
           kycStatus: "Pending",
+          contactInfo: profile
+            ? {
+                primaryName: profile.contactPerson ?? "",
+                email: profile.contactEmail ?? "",
+                phone: profile.contactPhone ?? "",
+              }
+            : undefined,
+          intake: intakeRaw,
         });
-
-        const profile = lead.enquiryProfile;
-        if (profile) {
-          get().updateCustomer(customer.id, {
-            contactInfo: {
-              primaryName: profile.contactPerson || customer.contactInfo.primaryName,
-              email: profile.contactEmail || customer.contactInfo.email,
-              phone: profile.contactPhone || customer.contactInfo.phone,
-            },
-          });
-        }
 
         set((current) => ({
           leads: current.leads.map((item) =>

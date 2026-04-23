@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Check,
   Columns2,
   Download,
   Funnel,
@@ -10,7 +9,6 @@ import {
   Play,
   Table2,
   UserPlus,
-  X,
 } from "lucide-react";
 
 import { CustomerMap } from "../components/shared/CustomerMap";
@@ -18,34 +16,15 @@ import { DataTable, type DataColumn } from "../components/shared/DataTable";
 import { FilterBar } from "../components/shared/FilterBar";
 import { KpiCard } from "../components/shared/KpiCard";
 import { PageHeader } from "../components/shared/PageHeader";
-import { SlidePanel } from "../components/shared/SlidePanel";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { useDemoStore } from "../store/demo-store";
 import { useCrmStore } from "../store/crm-store";
 import type { Customer } from "../types/domain";
 
-interface CustomerFormState {
-  legalName: string;
-  displayName: string;
-  country: string;
-  ownerId: string;
-  paymentTerms: string;
-  kycStatus: Customer["kycStatus"];
-}
-
 type CustomerViewMode = "table" | "map" | "split";
 
 const VIEW_MODE_STORAGE_KEY = "erp-demo-customers-view-mode";
 const SPLIT_RATIO_STORAGE_KEY = "erp-demo-customers-split-ratio";
-
-const emptyForm = (ownerId: string): CustomerFormState => ({
-  legalName: "",
-  displayName: "",
-  country: "",
-  ownerId,
-  paymentTerms: "Advance",
-  kycStatus: "Pending",
-});
 
 const isCustomerViewMode = (value: string | null): value is CustomerViewMode =>
   value === "table" || value === "map" || value === "split";
@@ -102,7 +81,6 @@ export function CustomersPage() {
   const [countryFilter, setCountryFilter] = useState("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedMapCustomerId, setSelectedMapCustomerId] = useState<string | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
   const [viewMode, setViewMode] = useState<CustomerViewMode>(getInitialViewMode);
   const [splitRatio, setSplitRatio] = useState<number>(getInitialSplitRatio);
   const [isDesktop, setIsDesktop] = useState(getIsDesktop);
@@ -112,14 +90,11 @@ export function CustomersPage() {
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const currentRole = useDemoStore((state) => state.currentRole);
 
-  const { users, customers, createCustomer, setCustomerStatus } = useCrmStore((state) => ({
+  const { users, customers, setCustomerStatus } = useCrmStore((state) => ({
     users: state.users,
     customers: state.customers,
-    createCustomer: state.createCustomer,
     setCustomerStatus: state.setCustomerStatus,
   }));
-  const defaultOwnerId = users[0]?.id ?? "";
-  const [form, setForm] = useState<CustomerFormState>(emptyForm(defaultOwnerId));
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -339,24 +314,6 @@ export function CustomersPage() {
     },
   ];
 
-  const onCreateCustomer = () => {
-    if (!form.displayName.trim() || !form.legalName.trim() || !form.country.trim() || !form.ownerId) {
-      setMessage("Customer creation needs legal name, display name, country and owner.");
-      return;
-    }
-    const created = createCustomer({
-      legalName: form.legalName.trim(),
-      displayName: form.displayName.trim(),
-      country: form.country.trim(),
-      ownerId: form.ownerId,
-      paymentTerms: form.paymentTerms,
-      kycStatus: form.kycStatus,
-    });
-    setPanelOpen(false);
-    setForm(emptyForm(defaultOwnerId));
-    setMessage(`${created.displayName} created.`);
-  };
-
   const tablePanel = (
     <section className="space-y-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -546,7 +503,7 @@ export function CustomersPage() {
         primaryAction={
           <button
             className={iconButtonPrimaryClass}
-            onClick={() => setPanelOpen(true)}
+            onClick={() => navigate("/crm/customers/new")}
             title="New customer"
             aria-label="New customer"
           >
@@ -639,97 +596,7 @@ export function CustomersPage() {
         </div>
       ) : null}
 
-      <SlidePanel
-        open={panelOpen}
-        title="Create Customer"
-        description="This is a frontend-only customer creation flow for demo walkthroughs."
-        onClose={() => setPanelOpen(false)}
-      >
-        <div className="space-y-3">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">Display Name</span>
-            <input
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={form.displayName}
-              onChange={(event) => setForm((prev) => ({ ...prev, displayName: event.target.value }))}
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">Legal Name</span>
-            <input
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={form.legalName}
-              onChange={(event) => setForm((prev) => ({ ...prev, legalName: event.target.value }))}
-            />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">Country</span>
-              <input
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={form.country}
-                onChange={(event) => setForm((prev) => ({ ...prev, country: event.target.value }))}
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">Owner</span>
-              <select
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={form.ownerId}
-                onChange={(event) => setForm((prev) => ({ ...prev, ownerId: event.target.value }))}
-              >
-                {users.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">Payment Terms</span>
-              <input
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={form.paymentTerms}
-                onChange={(event) => setForm((prev) => ({ ...prev, paymentTerms: event.target.value }))}
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">KYC Status</span>
-              <select
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={form.kycStatus}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, kycStatus: event.target.value as Customer["kycStatus"] }))
-                }
-              >
-                <option value="Pending">Pending</option>
-                <option value="Verified">Verified</option>
-                <option value="Rejected">Rejected</option>
-              </select>
-            </label>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              className={iconButtonClass}
-              onClick={() => setPanelOpen(false)}
-              title="Cancel"
-              aria-label="Cancel"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <button
-              className={iconButtonPrimaryClass}
-              onClick={onCreateCustomer}
-              title="Create customer"
-              aria-label="Create customer"
-            >
-              <Check className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </SlidePanel>
+      {/* Customer creation moved to /crm/customers/new (builder page). */}
 
       {currentRole === "sales_head" ? (
         <p className="text-xs text-slate-500">Sales Head has oversight access. Create/edit is still enabled for demo flow.</p>

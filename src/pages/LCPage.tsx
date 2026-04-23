@@ -108,7 +108,7 @@ export function LCPage() {
     (workflowOrder?.paymentId ? eligiblePayments.find((payment) => payment.id === workflowOrder.paymentId) : undefined) ??
     eligiblePayments.find((payment) => payment.id === preselectedPaymentId) ??
     eligiblePayments[0];
-  const [panelOpen, setPanelOpen] = useState(Boolean(preselectedPaymentId));
+  const [panelOpen, setPanelOpen] = useState(false);
   const [newLC, setNewLC] = useState({
     paymentId: initialPayment?.id ?? "",
     issuingBank: "State Bank Trade Finance",
@@ -350,7 +350,7 @@ export function LCPage() {
         primaryAction={
           <button
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white transition hover:bg-slate-800"
-            onClick={() => setPanelOpen(true)}
+            onClick={() => navigate(withOrderContext(`/lc/new${eligiblePayments[0]?.id ? `?paymentId=${encodeURIComponent(eligiblePayments[0].id)}` : ""}`))}
             title="Create LC case"
             aria-label="Create LC case"
           >
@@ -435,6 +435,7 @@ export function LCPage() {
         open={panelOpen}
         title="Create LC Case"
         description="Link an LC case to payment context, capture LC references, and initialize milestone/checklist tracking."
+        mode="fullscreen"
         onClose={() => setPanelOpen(false)}
       >
         <div className="space-y-3">

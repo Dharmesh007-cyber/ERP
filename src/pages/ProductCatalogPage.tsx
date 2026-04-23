@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import { DataTable, type DataColumn } from "../components/shared/DataTable";
 import { FilterBar } from "../components/shared/FilterBar";
@@ -29,6 +30,7 @@ const emptyForm: ProductFormState = {
 };
 
 export function ProductCatalogPage() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [activeFilter, setActiveFilter] = useState("all");
@@ -154,9 +156,7 @@ export function ProductCatalogPage() {
   ];
 
   const openCreatePanel = () => {
-    setEditingProductId(null);
-    setForm(emptyForm);
-    setPanelOpen(true);
+    navigate("/products/catalog/new");
   };
 
   const onSave = () => {
@@ -273,6 +273,7 @@ export function ProductCatalogPage() {
         open={panelOpen}
         title={editingProductId ? "Edit Product" : "Create Product"}
         description="Catalog changes persist locally and will be reused by upcoming quote/PI stages."
+        mode="fullscreen"
         onClose={() => setPanelOpen(false)}
       >
         <div className="space-y-3">

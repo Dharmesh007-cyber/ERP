@@ -16,12 +16,12 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import { DataTable, type DataColumn } from "../components/shared/DataTable";
 import { EmptyState } from "../components/shared/EmptyState";
 import { FilterBar } from "../components/shared/FilterBar";
 import { PageHeader } from "../components/shared/PageHeader";
-import { SlidePanel } from "../components/shared/SlidePanel";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { SummaryPanel } from "../components/shared/SummaryPanel";
 import { allRoles, roleMeta } from "../config/roles";
@@ -30,7 +30,6 @@ import { useDemoStore } from "../store/demo-store";
 import type {
   AdminUser,
   ApprovalRuleConfig,
-  ApprovalRuleModule,
   DemoRole,
   HealthLogEntry,
   IntegrationService,
@@ -165,20 +164,6 @@ const rolePermissionPresets: Record<DemoRole, PermissionPreset> = {
   },
 };
 
-const emptyRuleDraft = {
-  rule: "",
-  appliesTo: "Quotations" as ApprovalRuleModule,
-  conditions: "",
-  helperText: "",
-  approvers: ["sales_head", "finance_team"] as DemoRole[],
-};
-
-const emptyUserDraft = {
-  name: "",
-  email: "",
-  role: "sales_manager" as DemoRole,
-};
-
 const permissionKey = (role: DemoRole, moduleId: PermissionModuleId, capability: PermissionCapability) =>
   `${role}::${moduleId}::${capability}`;
 
@@ -191,6 +176,7 @@ function actorForRole(currentRole: DemoRole, users: AdminUser[]) {
 }
 
 export function AdminPage() {
+  const navigate = useNavigate();
   const currentRole = useDemoStore((state) => state.currentRole);
   const {
     adminUsers,
@@ -198,11 +184,7 @@ export function AdminPage() {
     integrations,
     healthMetrics,
     healthLogs,
-    createAdminUser,
-    updateAdminUser,
     toggleUserStatus,
-    addApprovalRule,
-    updateApprovalRule,
     toggleApprovalRule,
     toggleIntegration,
   } = useAdminStore((state) => ({
@@ -211,11 +193,7 @@ export function AdminPage() {
     integrations: state.integrations,
     healthMetrics: state.healthMetrics,
     healthLogs: state.healthLogs,
-    createAdminUser: state.createAdminUser,
-    updateAdminUser: state.updateAdminUser,
     toggleUserStatus: state.toggleUserStatus,
-    addApprovalRule: state.addApprovalRule,
-    updateApprovalRule: state.updateApprovalRule,
     toggleApprovalRule: state.toggleApprovalRule,
     toggleIntegration: state.toggleIntegration,
   }));
@@ -241,13 +219,6 @@ export function AdminPage() {
 
   const [healthStatusFilter, setHealthStatusFilter] = useState("all");
 
-  const [userPanelOpen, setUserPanelOpen] = useState(false);
-  const [editingUserId, setEditingUserId] = useState<string | null>(null);
-  const [userDraft, setUserDraft] = useState(emptyUserDraft);
-
-  const [rulePanelOpen, setRulePanelOpen] = useState(false);
-  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
-  const [ruleDraft, setRuleDraft] = useState(emptyRuleDraft);
   const [smtpConfig, setSmtpConfig] = useState({
     host: "smtp.erpdemo.local",
     port: "587",
@@ -401,10 +372,7 @@ export function AdminPage() {
             title="Edit Role Access"
             aria-label="Edit Role Access"
             onClick={() => {
-              setEditingUserId(user.id);
-              setUserDraft({ name: user.name, email: user.email, role: user.role });
-              setMatrixRole(user.role);
-              setUserPanelOpen(true);
+              navigate("/admin/users/new");
             }}
           >
             <PenLine className="h-4 w-4" />
@@ -442,15 +410,7 @@ export function AdminPage() {
             title="Edit Rule"
             aria-label="Edit Rule"
             onClick={() => {
-              setEditingRuleId(rule.id);
-              setRuleDraft({
-                rule: rule.rule,
-                appliesTo: rule.appliesTo,
-                conditions: rule.conditions,
-                helperText: rule.helperText,
-                approvers: rule.approvers,
-              });
-              setRulePanelOpen(true);
+              navigate("/admin/rules/new");
             }}
           >
             <PenLine className="h-4 w-4" />
@@ -504,74 +464,14 @@ export function AdminPage() {
   ];
 
   const openUserCreate = () => {
-    setEditingUserId(null);
-    setUserDraft(emptyUserDraft);
-    setUserPanelOpen(true);
-  };
-
-  const saveUserDraft = () => {
-    if (!userDraft.name.trim() || !userDraft.email.trim()) {
-      setMessage("Name and email are required.");
-      return;
-    }
-    if (editingUserId) {
-      updateAdminUser(editingUserId, {
-        name: userDraft.name.trim(),
-        email: userDraft.email.trim(),
-        role: userDraft.role,
-        lastLogin: new Date().toISOString().slice(0, 16).replace("T", " "),
-      });
-      setMessage("User role access updated.");
-    } else {
-      createAdminUser(userDraft);
-      setMessage("User created.");
-    }
-    setUserPanelOpen(false);
+    navigate("/admin/users/new");
   };
 
   const openRuleCreate = () => {
-    setEditingRuleId(null);
-    setRuleDraft(emptyRuleDraft);
-    setRulePanelOpen(true);
+    navigate("/admin/rules/new");
   };
 
-  const saveRuleDraft = () => {
-    if (!ruleDraft.rule.trim() || !ruleDraft.conditions.trim() || !ruleDraft.helperText.trim()) {
-      setMessage("Rule, conditions and helper text are required.");
-      return;
-    }
-    if (!ruleDraft.approvers.length) {
-      setMessage("Select at least one approver.");
-      return;
-    }
-    if (editingRuleId) {
-      updateApprovalRule(
-        editingRuleId,
-        {
-          rule: ruleDraft.rule.trim(),
-          appliesTo: ruleDraft.appliesTo,
-          conditions: ruleDraft.conditions.trim(),
-          helperText: ruleDraft.helperText.trim(),
-          approvers: ruleDraft.approvers,
-        },
-        actorId,
-      );
-      setMessage("Approval rule updated.");
-    } else {
-      addApprovalRule(
-        {
-          rule: ruleDraft.rule.trim(),
-          appliesTo: ruleDraft.appliesTo,
-          conditions: ruleDraft.conditions.trim(),
-          helperText: ruleDraft.helperText.trim(),
-          approvers: ruleDraft.approvers,
-        },
-        actorId,
-      );
-      setMessage("Approval rule added.");
-    }
-    setRulePanelOpen(false);
-  };
+  // User and rule creation moved to /admin/users/new and /admin/rules/new.
 
   const togglePermissionOverride = (moduleId: PermissionModuleId, capability: PermissionCapability) => {
     const key = permissionKey(matrixRole, moduleId, capability);
@@ -1186,154 +1086,6 @@ export function AdminPage() {
           </section>
         </section>
       ) : null}
-
-      <SlidePanel
-        open={userPanelOpen}
-        title={editingUserId ? "Edit Role Access" : "Create User"}
-        description="Manage profile and role assignment for demo access."
-        onClose={() => setUserPanelOpen(false)}
-      >
-        <div className="space-y-3">
-          <label className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Name</span>
-            <input
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              value={userDraft.name}
-              onChange={(event) => setUserDraft((current) => ({ ...current, name: event.target.value }))}
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Email</span>
-            <input
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              value={userDraft.email}
-              onChange={(event) => setUserDraft((current) => ({ ...current, email: event.target.value }))}
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Role</span>
-            <select
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              value={userDraft.role}
-              onChange={(event) => setUserDraft((current) => ({ ...current, role: event.target.value as DemoRole }))}
-            >
-              {allRoles.map((role) => (
-                <option key={role} value={role}>
-                  {roleMeta[role].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex justify-end gap-2">
-            <button
-              className={iconButtonClass}
-              title="Cancel"
-              aria-label="Cancel"
-              onClick={() => setUserPanelOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <button
-              className={iconButtonActiveClass}
-              title={editingUserId ? "Save Changes" : "Create User"}
-              aria-label={editingUserId ? "Save Changes" : "Create User"}
-              onClick={saveUserDraft}
-            >
-              <Check className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </SlidePanel>
-
-      <SlidePanel
-        open={rulePanelOpen}
-        title={editingRuleId ? "Edit Approval Rule" : "Add Approval Rule"}
-        description="Update conditions and helper text used in quote/order screens."
-        onClose={() => setRulePanelOpen(false)}
-      >
-        <div className="space-y-3">
-          <label className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Rule Name</span>
-            <input
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              value={ruleDraft.rule}
-              onChange={(event) => setRuleDraft((current) => ({ ...current, rule: event.target.value }))}
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Applies To</span>
-            <select
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              value={ruleDraft.appliesTo}
-              onChange={(event) =>
-                setRuleDraft((current) => ({ ...current, appliesTo: event.target.value as ApprovalRuleModule }))
-              }
-            >
-              <option value="Quotations">Quotations</option>
-              <option value="Sales Orders">Orders</option>
-              <option value="Proforma Invoices">Proforma Invoices</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Conditions</span>
-            <textarea
-              rows={2}
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              value={ruleDraft.conditions}
-              onChange={(event) => setRuleDraft((current) => ({ ...current, conditions: event.target.value }))}
-            />
-          </label>
-          <fieldset className="space-y-1">
-            <legend className="text-sm font-medium text-slate-700">Approvers</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {allRoles.map((role) => (
-                <label key={role} className="flex items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={ruleDraft.approvers.includes(role)}
-                    onChange={() =>
-                      setRuleDraft((current) => ({
-                        ...current,
-                        approvers: current.approvers.includes(role)
-                          ? current.approvers.filter((item) => item !== role)
-                          : [...current.approvers, role],
-                      }))
-                    }
-                  />
-                  <span>{roleMeta[role].label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Helper Text</span>
-            <textarea
-              rows={3}
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              value={ruleDraft.helperText}
-              onChange={(event) => setRuleDraft((current) => ({ ...current, helperText: event.target.value }))}
-            />
-          </label>
-          <div className="flex justify-end gap-2">
-            <button
-              className={iconButtonClass}
-              title="Cancel"
-              aria-label="Cancel"
-              onClick={() => setRulePanelOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <button
-              className={iconButtonActiveClass}
-              title={editingRuleId ? "Save Rule" : "Add Rule"}
-              aria-label={editingRuleId ? "Save Rule" : "Add Rule"}
-              onClick={saveRuleDraft}
-            >
-              <Check className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </SlidePanel>
 
     </div>
   );

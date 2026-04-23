@@ -84,6 +84,8 @@ export interface Customer {
   complianceFields: Record<string, string>;
   ownerId: string;
   status: CustomerStatus;
+  /** Optional first-touch commercial snapshot (sales enquiry parity). */
+  intake?: CustomerIntake;
 }
 
 export type LeadStage =
@@ -99,6 +101,25 @@ export type LeadCustomerLifecycle = "Prospect" | "Active" | "Inactive";
 export type LeadBusinessType = "Manufacturer" | "Trader" | "Distributor" | "Other";
 export type LeadIndustrySegment = "Glass" | "Ceramic" | "Construction" | "Chemicals" | "Other";
 export type LeadFollowUpMode = "Call" | "Email" | "Meeting" | "WhatsApp";
+
+/** Mirrors the sales enquiry capture block, stored on the customer when created from intake. */
+export interface CustomerIntake {
+  parentGroup?: string;
+  streetAddress?: string;
+  lifecycleTier?: LeadCustomerLifecycle;
+  businessType?: LeadBusinessType;
+  industry?: LeadIndustrySegment;
+  businessSummary?: string;
+  primaryMaterial?: string;
+  annualDemandMt?: number;
+  expectedDeliveryDate?: string;
+  deliveryLocation?: string;
+  enquirySource?: string;
+  enquiryReceivedOn?: string;
+  nextFollowUp?: string;
+  followUpMode?: LeadFollowUpMode;
+  intakeNotes?: string;
+}
 
 export interface LeadEnquiryProfile {
   parentGroup?: string;

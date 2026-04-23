@@ -239,17 +239,48 @@ export function CustomerDetailPage() {
           </div>
 
           {activeTab === "overview" ? (
-            <SummaryPanel
-              title="Account Overview"
-              items={[
-                { label: "Display Name", value: customer.displayName },
-                { label: "Legal Name", value: customer.legalName },
-                { label: "Country", value: customer.country },
-                { label: "Owner", value: ownerName },
-                { label: "Primary Contact", value: customer.contactInfo.primaryName || "Not set" },
-                { label: "Email", value: customer.contactInfo.email || "Not set" },
-              ]}
-            />
+            <>
+              <SummaryPanel
+                title="Account Overview"
+                items={[
+                  { label: "Display Name", value: customer.displayName },
+                  { label: "Legal Name", value: customer.legalName },
+                  { label: "Country", value: customer.country },
+                  { label: "Owner", value: ownerName },
+                  { label: "Primary Contact", value: customer.contactInfo.primaryName || "Not set" },
+                  { label: "Email", value: customer.contactInfo.email || "Not set" },
+                  { label: "Phone / WhatsApp", value: customer.contactInfo.phone || "Not set" },
+                ]}
+              />
+              {customer.intake ? (
+                <SummaryPanel
+                  title="Onboarding snapshot"
+                  items={[
+                    { label: "Address (intake)", value: customer.intake.streetAddress ?? "—" },
+                    { label: "Parent group", value: customer.intake.parentGroup ?? "—" },
+                    { label: "Lifecycle (intake)", value: customer.intake.lifecycleTier ?? "—" },
+                    { label: "Organisation type", value: customer.intake.businessType ?? "—" },
+                    { label: "Industry vertical", value: customer.intake.industry ?? "—" },
+                    { label: "Operating model", value: customer.intake.businessSummary ?? "—" },
+                    { label: "Primary material / grade", value: customer.intake.primaryMaterial ?? "—" },
+                    {
+                      label: "Projected demand (MT / yr)",
+                      value:
+                        customer.intake.annualDemandMt !== undefined
+                          ? String(customer.intake.annualDemandMt)
+                          : "—",
+                    },
+                    { label: "Target first delivery", value: customer.intake.expectedDeliveryDate ?? "—" },
+                    { label: "Delivery / gate", value: customer.intake.deliveryLocation ?? "—" },
+                    { label: "Source channel", value: customer.intake.enquirySource ?? "—" },
+                    { label: "First touch date", value: customer.intake.enquiryReceivedOn ?? "—" },
+                    { label: "Next touchpoint", value: customer.intake.nextFollowUp ?? "—" },
+                    { label: "Next action type", value: customer.intake.followUpMode ?? "—" },
+                    { label: "Pipeline notes", value: customer.intake.intakeNotes ?? "—" },
+                  ]}
+                />
+              ) : null}
+            </>
           ) : null}
 
           {activeTab === "commercial" ? (

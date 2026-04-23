@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import { DataTable, type DataColumn } from "../components/shared/DataTable";
 import { FilterBar } from "../components/shared/FilterBar";
@@ -25,6 +26,7 @@ interface RuleFormState {
 const today = new Date().toISOString().slice(0, 10);
 
 export function PricingRulesPage() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -153,18 +155,7 @@ export function PricingRulesPage() {
   ];
 
   const openCreate = () => {
-    setEditingRuleId(null);
-    setForm({
-      productId: products[0]?.id ?? "",
-      scopeType: "customer",
-      scopeValue: customers[0]?.id ?? "",
-      currency: "USD",
-      unitPrice: "",
-      effectiveFrom: today,
-      effectiveTo: today,
-      fxMode: "Fixed",
-    });
-    setPanelOpen(true);
+    navigate("/products/pricing/new");
   };
 
   const onSave = () => {
@@ -282,6 +273,7 @@ export function PricingRulesPage() {
         open={panelOpen}
         title={editingRuleId ? "Edit Pricing Rule" : "Create Pricing Rule"}
         description="Rules are persisted locally and resolved with deterministic priority."
+        mode="fullscreen"
         onClose={() => setPanelOpen(false)}
       >
         <div className="space-y-3">

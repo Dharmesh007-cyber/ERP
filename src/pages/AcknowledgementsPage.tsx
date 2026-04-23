@@ -86,7 +86,7 @@ export function AcknowledgementsPage() {
     (workflowOrder?.paymentId ? eligiblePayments.find((payment) => payment.id === workflowOrder.paymentId) : undefined) ??
     eligiblePayments.find((payment) => payment.id === preselectedPaymentId) ??
     eligiblePayments[0];
-  const [panelOpen, setPanelOpen] = useState(Boolean(preselectedPaymentId));
+  const [panelOpen, setPanelOpen] = useState(false);
   const [selectedPaymentId, setSelectedPaymentId] = useState(initialPayment?.id ?? "");
 
   const piById = useMemo(
@@ -299,7 +299,15 @@ export function AcknowledgementsPage() {
         primaryAction={
           <button
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white transition hover:bg-slate-800"
-            onClick={() => setPanelOpen(true)}
+            onClick={() =>
+              navigate(
+                withOrderContext(
+                  `/acknowledgements/new${
+                    eligiblePayments[0]?.id ? `?paymentId=${encodeURIComponent(eligiblePayments[0].id)}` : ""
+                  }`,
+                ),
+              )
+            }
             title="Generate acknowledgement"
             aria-label="Generate acknowledgement"
           >
@@ -381,6 +389,7 @@ export function AcknowledgementsPage() {
         open={panelOpen}
         title="Generate Acknowledgement"
         description="Create a receipt acknowledgement from a linked payment record."
+        mode="fullscreen"
         onClose={() => setPanelOpen(false)}
       >
         <div className="space-y-3">

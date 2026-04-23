@@ -7,9 +7,7 @@ import { FilterBar } from "../components/shared/FilterBar";
 import { KpiCard } from "../components/shared/KpiCard";
 import { NextStageLinkCard } from "../components/shared/NextStageLinkCard";
 import { PageHeader } from "../components/shared/PageHeader";
-import { SlidePanel } from "../components/shared/SlidePanel";
 import { StatusBadge } from "../components/shared/StatusBadge";
-import { getPIOutstanding, getPITotal } from "../lib/pi-finance";
 import { useAcknowledgementStore } from "../store/ack-store";
 import { useCrmStore } from "../store/crm-store";
 import { useDemoStore } from "../store/demo-store";
@@ -18,12 +16,6 @@ import { paymentInstruments, usePaymentStore } from "../store/payment-store";
 import { useProformaInvoiceStore } from "../store/proforma-invoice-store";
 import type { Payment, PaymentInstrumentType } from "../types/domain";
 
-function actorIdForRole(role: string, users: { id: string; role: string }[]) {
-  return users.find((user) => user.role === role)?.id ?? users[0]?.id ?? "usr-fin-01";
-}
-
-const todayString = () => new Date().toISOString().slice(0, 10);
-
 function isLCInstrument(instrument: PaymentInstrumentType) {
   return instrument.includes("LC") || instrument === "SBLC";
 }
@@ -31,12 +23,9 @@ function isLCInstrument(instrument: PaymentInstrumentType) {
 export function PaymentsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const preselectedPiId = searchParams.get("piId") ?? "";
 
-  const currentRole = useDemoStore((state) => state.currentRole);
   const workflowModeEnabled = useDemoStore((state) => state.workflowModeEnabled);
   const workflowOrderId = useDemoStore((state) => state.workflowOrderId);
-  const users = useCrmStore((state) => state.users);
   const customers = useCrmStore((state) => state.customers);
   const { salesOrders } = useSalesOrderStore((state) => ({
     salesOrders: state.salesOrders,
@@ -44,14 +33,12 @@ export function PaymentsPage() {
   const { proformaInvoices } = useProformaInvoiceStore((state) => ({
     proformaInvoices: state.proformaInvoices,
   }));
-  const { payments, createPayment } = usePaymentStore((state) => ({
+  const { payments } = usePaymentStore((state) => ({
     payments: state.payments,
-    createPayment: state.createPayment,
   }));
   const { acknowledgements } = useAcknowledgementStore((state) => ({
     acknowledgements: state.acknowledgements,
   }));
-  const actorId = actorIdForRole(currentRole, users);
   const workflowOrder = useMemo(() => {
     if (!workflowModeEnabled) {
       return undefined;
@@ -78,43 +65,15 @@ export function PaymentsPage() {
     [proformaInvoices, workflowOrder],
   );
 
-  const initialPI =
-    (workflowOrder ? eligiblePIs.find((pi) => pi.id === workflowOrder.piId) : undefined) ??
-    eligiblePIs.find((pi) => pi.id === preselectedPiId) ??
-    eligiblePIs[0];
-  const initialPiId = initialPI?.id ?? "";
+  // Payment creation happens on /payments/new.
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [instrumentFilter, setInstrumentFilter] = useState("all");
   const [customerFilter, setCustomerFilter] = useState("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(Boolean(preselectedPiId));
   const [message, setMessage] = useState("");
 
-  const [newPayment, setNewPayment] = useState({
-    piId: initialPiId,
-    instrumentType: "TT/SWIFT" as PaymentInstrumentType,
-    paymentCategory: "Advance (100%)" as "Advance (100%)" | "Advance (30%)" | "Partial" | "LC",
-    amount: initialPI ? getPITotal(initialPI) : 0,
-    fxRate: 1,
-    receiptDate: todayString(),
-    confirmationDate: todayString(),
-    swiftOrUtrRef: "",
-    bankName: "",
-    receiptProofFile: "",
-    remarks: "",
-    lcNumber: "",
-    lcIssueDate: todayString(),
-    lcExpiryDate: "",
-    lcValue: "",
-    lcSwiftRef: "",
-    lcCopyFile: "",
-    lcSwiftCopyFile: "",
-  });
-
-  const selectedPI = eligiblePIs.find((pi) => pi.id === newPayment.piId);
-  const selectedPIOutstanding = selectedPI ? getPIOutstanding(selectedPI, payments) : 0;
-  const newPaymentLcMode = isLCInstrument(newPayment.instrumentType) || newPayment.paymentCategory === "LC";
+  // Payment creation has moved to /payments/new builder page.
 
   const piById = useMemo(
     () => proformaInvoices.reduce<Record<string, string>>((acc, pi) => ({ ...acc, [pi.id]: pi.piNo }), {}),
@@ -302,83 +261,12 @@ export function PaymentsPage() {
     },
   ];
 
-  const onCreatePayment = () => {
-    if (!selectedPI) {
-      setMessage("Select a PI before posting payment.");
-      return;
-    }
-    if (newPayment.amount <= 0) {
-      setMessage("Payment amount must be greater than zero.");
-      return;
-    }
-
-    const lcMode = isLCInstrument(newPayment.instrumentType) || newPayment.paymentCategory === "LC";
-    if (lcMode && !newPayment.lcNumber.trim()) {
-      setMessage("LC payment capture needs an LC number.");
-      return;
-    }
-    if (lcMode && !newPayment.confirmationDate) {
-      setMessage("LC payment capture needs a confirmation date.");
-      return;
-    }
-    if (!lcMode && (!newPayment.receiptDate || !newPayment.swiftOrUtrRef.trim())) {
-      setMessage("Advance/TT capture needs receipt date and SWIFT/UTR reference.");
-      return;
-    }
-
-    const payment = createPayment({
-      piId: selectedPI.id,
-      instrumentType: newPayment.instrumentType,
-      amount: newPayment.amount,
-      currency: selectedPI.currency,
-      fxRate: newPayment.fxRate,
-      settlementDetails: {
-        paymentCategory: lcMode ? "LC" : newPayment.paymentCategory,
-        receiptDate: newPayment.receiptDate || undefined,
-        confirmationDate: newPayment.confirmationDate || undefined,
-        swiftOrUtrRef: newPayment.swiftOrUtrRef.trim() || undefined,
-        bankName: newPayment.bankName.trim() || undefined,
-        receiptProofFile: newPayment.receiptProofFile.trim() || undefined,
-        remarks: newPayment.remarks.trim() || undefined,
-        lcNumber: newPayment.lcNumber.trim() || undefined,
-        lcIssueDate: newPayment.lcIssueDate || undefined,
-        lcExpiryDate: newPayment.lcExpiryDate || undefined,
-        lcValue: newPayment.lcValue ? Number(newPayment.lcValue) : undefined,
-        lcSwiftRef: newPayment.lcSwiftRef.trim() || undefined,
-        lcCopyFile: newPayment.lcCopyFile.trim() || undefined,
-        lcSwiftCopyFile: newPayment.lcSwiftCopyFile.trim() || undefined,
-      },
-      createdBy: actorId,
-      outstandingAmount: selectedPIOutstanding || getPITotal(selectedPI),
-    });
-    setPanelOpen(false);
-    setMessage(`${payment.paymentRef} posted.`);
-    navigate(withOrderContext(`/payments/${payment.id}`));
-  };
+  // const onCreatePayment = () => {} (moved to builder page)
 
   const openNewPanel = () => {
     const defaultPI = eligiblePIs[0];
-    setNewPayment({
-      piId: defaultPI?.id ?? "",
-      instrumentType: "TT/SWIFT",
-      paymentCategory: "Advance (100%)",
-      amount: defaultPI ? getPIOutstanding(defaultPI, payments) : 0,
-      fxRate: 1,
-      receiptDate: todayString(),
-      confirmationDate: todayString(),
-      swiftOrUtrRef: "",
-      bankName: "",
-      receiptProofFile: "",
-      remarks: "",
-      lcNumber: "",
-      lcIssueDate: todayString(),
-      lcExpiryDate: "",
-      lcValue: "",
-      lcSwiftRef: "",
-      lcCopyFile: "",
-      lcSwiftCopyFile: "",
-    });
-    setPanelOpen(true);
+    const next = defaultPI?.id ? withOrderContext(`/payments/new?piId=${encodeURIComponent(defaultPI.id)}`) : withOrderContext("/payments/new");
+    navigate(next);
   };
 
   return (
@@ -494,263 +382,7 @@ export function PaymentsPage() {
 
       <DataTable columns={columns} rows={filteredPayments} rowKey={(payment) => payment.id} />
 
-      <SlidePanel
-        open={panelOpen}
-        title="Record Payment"
-        description="Capture advance or LC confirmation details linked to a PI, then track proof and reconciliation."
-        onClose={() => setPanelOpen(false)}
-      >
-        <div className="space-y-3">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">Proforma Invoice</span>
-            <select
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={newPayment.piId}
-              onChange={(event) => {
-                const nextPi = eligiblePIs.find((pi) => pi.id === event.target.value);
-                setNewPayment((prev) => ({
-                  ...prev,
-                  piId: event.target.value,
-                  amount: nextPi ? getPIOutstanding(nextPi, payments) : prev.amount,
-                }));
-              }}
-            >
-              {eligiblePIs.map((pi) => (
-                <option key={pi.id} value={pi.id}>
-                  {pi.piNo} | {customerByPIId[pi.id]} | {pi.currency}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">Instrument</span>
-            <select
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={newPayment.instrumentType}
-              onChange={(event) =>
-                setNewPayment((prev) => ({
-                  ...prev,
-                  instrumentType: event.target.value as PaymentInstrumentType,
-                  paymentCategory: isLCInstrument(event.target.value as PaymentInstrumentType) ? "LC" : prev.paymentCategory,
-                }))
-              }
-            >
-              {paymentInstruments.map((instrument) => (
-                <option key={instrument} value={instrument}>
-                  {instrument}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-slate-700">Payment Class</span>
-            <select
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={newPayment.paymentCategory}
-              onChange={(event) =>
-                setNewPayment((prev) => ({
-                  ...prev,
-                  paymentCategory: event.target.value as "Advance (100%)" | "Advance (30%)" | "Partial" | "LC",
-                }))
-              }
-            >
-              <option value="Advance (100%)">Advance (100%)</option>
-              <option value="Advance (30%)">Advance (30%)</option>
-              <option value="Partial">Partial</option>
-              <option value="LC">LC</option>
-            </select>
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">Amount</span>
-              <input
-                type="number"
-                min={0}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={newPayment.amount}
-                onChange={(event) => setNewPayment((prev) => ({ ...prev, amount: Number(event.target.value) || 0 }))}
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-700">FX Rate</span>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                value={newPayment.fxRate}
-                onChange={(event) => setNewPayment((prev) => ({ ...prev, fxRate: Number(event.target.value) || 1 }))}
-              />
-            </label>
-          </div>
-          {!newPaymentLcMode ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Receipt Date</span>
-                <input
-                  type="date"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.receiptDate}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, receiptDate: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">SWIFT / UTR Ref</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.swiftOrUtrRef}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, swiftOrUtrRef: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Bank Name</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.bankName}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, bankName: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Receipt Proof File</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.receiptProofFile}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, receiptProofFile: event.target.value }))}
-                  placeholder="e.g. swift-confirmation.pdf"
-                />
-              </label>
-              <label className="block space-y-1 sm:col-span-2">
-                <span className="text-sm font-medium text-slate-700">Confirmation Date</span>
-                <input
-                  type="date"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.confirmationDate}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, confirmationDate: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1 sm:col-span-2">
-                <span className="text-sm font-medium text-slate-700">Remarks</span>
-                <textarea
-                  rows={2}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.remarks}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, remarks: event.target.value }))}
-                />
-              </label>
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">LC Number</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.lcNumber}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcNumber: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">LC Value</span>
-                <input
-                  type="number"
-                  min={0}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.lcValue}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcValue: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">LC Issue Date</span>
-                <input
-                  type="date"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.lcIssueDate}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcIssueDate: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">LC Expiry Date</span>
-                <input
-                  type="date"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.lcExpiryDate}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcExpiryDate: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">LC SWIFT Ref</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.lcSwiftRef}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcSwiftRef: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">Confirmation Date</span>
-                <input
-                  type="date"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.confirmationDate}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, confirmationDate: event.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">LC Copy File</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.lcCopyFile}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcCopyFile: event.target.value }))}
-                  placeholder="e.g. lc-copy.pdf"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-slate-700">LC SWIFT File</span>
-                <input
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.lcSwiftCopyFile}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, lcSwiftCopyFile: event.target.value }))}
-                  placeholder="e.g. mt700.pdf"
-                />
-              </label>
-              <label className="block space-y-1 sm:col-span-2">
-                <span className="text-sm font-medium text-slate-700">Remarks</span>
-                <textarea
-                  rows={2}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={newPayment.remarks}
-                  onChange={(event) => setNewPayment((prev) => ({ ...prev, remarks: event.target.value }))}
-                />
-              </label>
-            </div>
-          )}
-          {selectedPI ? (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-              <p>
-                PI Total: {selectedPI.currency} {getPITotal(selectedPI).toLocaleString()}
-              </p>
-              <p>
-                Outstanding Before Posting: {selectedPI.currency} {selectedPIOutstanding.toLocaleString()}
-              </p>
-              <p>
-                Capture Mode: {newPaymentLcMode ? "LC Confirmation" : "Advance / Receipt"}
-              </p>
-              {newPayment.amount < selectedPIOutstanding ? (
-                <p className="mt-1 text-amber-700">Partial payment detected. Approval will be required.</p>
-              ) : null}
-            </div>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <button
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
-              onClick={() => setPanelOpen(false)}
-            >
-              Cancel
-            </button>
-            <button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white" onClick={onCreatePayment}>
-              Post Payment
-            </button>
-          </div>
-        </div>
-      </SlidePanel>
+      {/* Payment creation moved to /payments/new (builder page). */}
     </div>
   );
 }

@@ -8,18 +8,23 @@ import { appRoutes, isRoleAllowed, type AppRoute } from "./config/routes";
 import { roleMeta } from "./config/roles";
 import { useDemoStore } from "./store/demo-store";
 import { ApprovalsPage } from "./pages/ApprovalsPage";
+import { AcknowledgementBuilderPage } from "./pages/AcknowledgementBuilderPage";
 import { AcknowledgementDetailPage } from "./pages/AcknowledgementDetailPage";
 import { AcknowledgementsPage } from "./pages/AcknowledgementsPage";
 import { AdminPage } from "./pages/AdminPage";
+import { AdminUserBuilderPage } from "./pages/AdminUserBuilderPage";
 import { ArchiveItemDetailPage } from "./pages/ArchiveItemDetailPage";
 import { ArchivePage } from "./pages/ArchivePage";
+import { ApprovalRuleBuilderPage } from "./pages/ApprovalRuleBuilderPage";
 import { CommercialInvoiceDetailPage, CommercialInvoicesPage } from "./pages/CommercialInvoicePages";
 import { CustomerDetailPage } from "./pages/CustomerDetailPage";
+import { CustomerBuilderPage } from "./pages/CustomerBuilderPage";
 import { CustomersPage } from "./pages/CustomersPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { FulfilmentQueuePage } from "./pages/FulfilmentQueuePage";
 import { FulfilmentWorkspacePage } from "./pages/FulfilmentWorkspacePage";
+import { LCBuilderPage } from "./pages/LCBuilderPage";
 import { LCDetailPage } from "./pages/LCDetailPage";
 import { LCPage } from "./pages/LCPage";
 import { LeadDetailPage } from "./pages/LeadDetailPage";
@@ -31,12 +36,15 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { DocumentationAuditPage, FinanceAuditPage, SalesAuditPage } from "./pages/AuditPages";
 import { PaymentDetailPage } from "./pages/PaymentDetailPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
+import { PaymentBuilderPage } from "./pages/PaymentBuilderPage";
 import { PIBuilderPage } from "./pages/PIBuilderPage";
 import { PIDetailPage } from "./pages/PIDetailPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { PricingRulesPage } from "./pages/PricingRulesPage";
+import { PricingRuleBuilderPage } from "./pages/PricingRuleBuilderPage";
 import { ProformaInvoicesPage } from "./pages/ProformaInvoicesPage";
 import { ProductCatalogPage } from "./pages/ProductCatalogPage";
+import { ProductBuilderPage } from "./pages/ProductBuilderPage";
 import { QuoteBuilderPage } from "./pages/QuoteBuilderPage";
 import { QuoteDetailPage } from "./pages/QuoteDetailPage";
 import { QuotesPage } from "./pages/QuotesPage";
@@ -100,6 +108,10 @@ function RouteGate({ route }: { route: AppRoute }) {
     return <CustomersPage />;
   }
 
+  if (route.path === "/crm/customers/new") {
+    return <CustomerBuilderPage />;
+  }
+
   if (route.path === "/crm/customers/:customerId") {
     return <CustomerDetailPage />;
   }
@@ -116,8 +128,16 @@ function RouteGate({ route }: { route: AppRoute }) {
     return <ProductCatalogPage />;
   }
 
+  if (route.path === "/products/catalog/new") {
+    return <ProductBuilderPage />;
+  }
+
   if (route.path === "/products/pricing") {
     return <PricingRulesPage />;
+  }
+
+  if (route.path === "/products/pricing/new") {
+    return <PricingRuleBuilderPage />;
   }
 
   if (route.path === "/quotes") {
@@ -148,6 +168,10 @@ function RouteGate({ route }: { route: AppRoute }) {
     return <PaymentsPage />;
   }
 
+  if (route.path === "/payments/new") {
+    return <PaymentBuilderPage />;
+  }
+
   if (route.path === "/payments/:paymentId") {
     return <PaymentDetailPage />;
   }
@@ -156,12 +180,20 @@ function RouteGate({ route }: { route: AppRoute }) {
     return <LCPage />;
   }
 
+  if (route.path === "/lc/new") {
+    return <LCBuilderPage />;
+  }
+
   if (route.path === "/lc/:lcId") {
     return <LCDetailPage />;
   }
 
   if (route.path === "/acknowledgements") {
     return <AcknowledgementsPage />;
+  }
+
+  if (route.path === "/acknowledgements/new") {
+    return <AcknowledgementBuilderPage />;
   }
 
   if (route.path === "/acknowledgements/:ackId") {
@@ -290,6 +322,14 @@ function RouteGate({ route }: { route: AppRoute }) {
 
   if (route.path === "/admin") {
     return <AdminPage />;
+  }
+
+  if (route.path === "/admin/users/new") {
+    return <AdminUserBuilderPage />;
+  }
+
+  if (route.path === "/admin/rules/new") {
+    return <ApprovalRuleBuilderPage />;
   }
 
   return <PlaceholderPage routeTitle={route.title} routePath={route.path} description={route.description} />;
